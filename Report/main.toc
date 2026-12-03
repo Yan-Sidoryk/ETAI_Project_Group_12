@@ -1,0 +1,55 @@
+\babel@toc {british}{}\relax 
+\contentsline {section}{Abstract}{i}{section*.1}%
+\contentsline {section}{\numberline {1}Introduction}{1}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Business context and motivation}{1}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Prediction tasks and decision point}{1}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Objectives and success criteria}{1}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}Report organisation}{1}{subsection.1.4}%
+\contentsline {section}{\numberline {2}Data Understanding and Preparation}{2}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Data sources and observation unit}{2}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Target exploration}{2}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Data-quality audit and cleaning}{2}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}Customer join and engineered features}{2}{subsection.2.4}%
+\contentsline {subsection}{\numberline {2.5}Leakage controls}{2}{subsection.2.5}%
+\contentsline {section}{\numberline {3}Methodology}{3}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Assessment design}{3}{subsection.3.1}%
+\contentsline {subsubsection}{\numberline {3.1.1}Temporal holdout and 90-day gap}{3}{subsubsection.3.1.1}%
+\contentsline {subsubsection}{\numberline {3.1.2}Expanding validation folds}{3}{subsubsection.3.1.2}%
+\contentsline {subsection}{\numberline {3.2}Preprocessing}{3}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Feature selection}{3}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Classification modelling}{3}{subsection.3.4}%
+\contentsline {subsubsection}{\numberline {3.4.1}Metrics and decision threshold}{3}{subsubsection.3.4.1}%
+\contentsline {subsection}{\numberline {3.5}Regression modelling}{4}{subsection.3.5}%
+\contentsline {subsubsection}{\numberline {3.5.1}Combining classification and regression}{4}{subsubsection.3.5.1}%
+\contentsline {subsection}{\numberline {3.6}Preprocessing experiments and hyperparameter tuning}{4}{subsection.3.6}%
+\contentsline {subsection}{\numberline {3.7}Reproducibility and model selection}{4}{subsection.3.7}%
+\contentsline {section}{\numberline {4}Results and Discussion}{5}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Cleaning and feature-selection outcomes}{5}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Classification comparison}{5}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Regression comparison}{5}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Effect of preprocessing, selection and tuning}{5}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Final holdout and error analysis}{6}{subsection.4.5}%
+\contentsline {subsection}{\numberline {4.6}Kaggle submission and business interpretation}{6}{subsection.4.6}%
+\contentsline {section}{\numberline {5}Explainability and Additional Analysis}{7}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Explanation method and output units}{7}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Global model explanations}{7}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Individual purchase explanations}{7}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Additional contribution}{7}{subsection.5.4}%
+\contentsline {section}{\numberline {6}Deployment and Reproducibility}{8}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Repository and configuration}{8}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Terminal workflow}{8}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Batch outputs and client interface}{8}{subsection.6.3}%
+\contentsline {subsection}{\numberline {6.4}Validation and operational checks}{8}{subsection.6.4}%
+\contentsline {section}{\numberline {7}Limitations and Future Improvements}{9}{section.7}%
+\contentsline {subsection}{\numberline {7.1}Data and evaluation limitations}{9}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}Pipeline and modelling limitations}{9}{subsection.7.2}%
+\contentsline {subsection}{\numberline {7.3}Prioritised improvements}{9}{subsection.7.3}%
+\contentsline {subsection}{\numberline {7.4}Responsible use}{9}{subsection.7.4}%
+\contentsline {section}{\numberline {8}Conclusion}{10}{section.8}%
+\contentsline {section}{References}{11}{section*.7}%
+\contentsline {section}{\numberline {A}Supporting Material}{12}{appendix.A}%
+\contentsline {subsection}{\numberline {A.1}Full experiment and tuning results}{12}{subsection.A.1}%
+\contentsline {subsection}{\numberline {A.2}Feature definitions and cleaning rules}{12}{subsection.A.2}%
+\contentsline {subsection}{\numberline {A.3}Validation boundaries and configuration}{12}{subsection.A.3}%
+\contentsline {subsection}{\numberline {A.4}Additional explanations and error cases}{12}{subsection.A.4}%
+\contentsline {subsection}{\numberline {A.5}Execution and submission checklist}{12}{subsection.A.5}%

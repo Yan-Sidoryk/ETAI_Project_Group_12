@@ -1,0 +1,17 @@
+\clearpage
+\section{Deployment and Reproducibility}
+\subsection{Repository and configuration}
+\placeholder{Summarise main.py, src/, config.yaml, diagnosis.yaml, saved artifacts and outputs. List environment requirements and point to tested Mac and Windows setup instructions.}
+\subsection{Terminal workflow}
+\placeholder{Explain the distinction between experiment/compare/tune, training and saved-model inference. Verify these commands against the final repository.}
+\begin{verbatim}
+python main.py train --task classification
+python main.py train --task regression
+python main.py predict
+python main.py client --input examples/new_customer.json
+python main.py client --input examples/returning_customer.json
+\end{verbatim}
+\subsection{Batch outputs and client interface}
+\placeholder{Document required input fields, new-customer defaults, returning-customer history requirements and error handling. State submission/regression output schemas and show a small verified example.}
+\subsection{Validation and operational checks}
+\placeholder{List tests actually run and their outcomes: saved-model loading, row/ID preservation, spend coherence, single-versus-batch consistency and explanation checks. Record known deployment limitations and artifact versions.}

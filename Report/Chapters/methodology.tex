@@ -1,0 +1,23 @@
+\clearpage
+\section{Methodology}
+\subsection{Assessment design}
+\subsubsection{Temporal holdout and 90-day gap}
+\placeholder{Explain the latest-20-percent holdout, the strict 90-day gap and why labels need a future observation window. Show a timeline and verified row counts. Distinguish development assessment from final refitting on all usable rows.}
+\subsubsection{Expanding validation folds}
+\placeholder{Show the five chronological validation folds, increasing training history and a 90-day calendar gap before each validation block. Explain that blocks have similar row counts, not necessarily equal calendar durations. Report task-specific fold sizes and customer overlap.}
+\subsection{Preprocessing}
+\placeholder{Describe numeric/categorical imputation, missing-value indicators, encoding, rare/unseen categories and scaling. State that learned statistics are fitted within each training fold.}
+\subsection{Feature selection}
+\placeholder{Explain the random forest probe, permutation importance, noise reference, task-specific minimum importance and correlation filtering. Report retained features and stability across folds. Distinguish shuffled inner selection folds from temporal outer assessment folds, and discuss model dependence.}
+\subsection{Classification modelling}
+\placeholder{Describe the always-return baseline and at least five classification algorithms actually evaluated. Explain why they provide useful comparisons. Name final settings only after completing the experiments.}
+\subsubsection{Metrics and decision threshold}
+\placeholder{Explain F1 as the selection objective and supporting precision, recall, accuracy and ROC-AUC. Describe threshold selection, where it is assessed and the business trade-off between missed returners and false positives.}
+\subsection{Regression modelling}
+\placeholder{Describe the mean-spend baseline and at least four regression algorithms actually evaluated. Explain training on observed returner spending, any log-target/loss variants and the choice of RMSE, MAE and R-squared.}
+\subsubsection{Combining classification and regression}
+\placeholder{Define the gating rule, non-negative spend policy and distinction between conditional spend and probability-weighted expected spend. State how end-to-end errors will be assessed if that analysis is implemented.}
+\subsection{Preprocessing experiments and hyperparameter tuning}
+\placeholder{Describe the preprocessing grid separately from Optuna estimator tuning. Record search spaces, trial budget, seeds, fold reuse, threshold policy and how selected settings are applied. Discuss separate versus joint searches and selection optimism.}
+\subsection{Reproducibility and model selection}
+\placeholder{State how candidates are compared fairly, how ties/uncertainty are treated, when choices are frozen and what is saved with each model. Include code revision, environment and data version where available.}

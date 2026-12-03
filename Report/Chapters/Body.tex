@@ -1,0 +1,26 @@
+\clearpage
+\section{Data Understanding and Preparation}
+\subsection{Data sources and observation unit}
+\placeholder{Describe train.csv, test.csv, clientes.csv and sample\_submission.csv. Add verified row counts, date coverage, customer overlap and the customer-table join key. Clarify that multiple purchases can belong to one customer.}
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{lXX}
+\toprule
+Source & Role & Key checks \\
+\midrule
+Training purchases & Labelled model development & \resultplaceholder \\
+Test purchases & Batch inference & \resultplaceholder \\
+Customer table & Customer attributes & \resultplaceholder \\
+Submission template & Required output format & \resultplaceholder \\
+\bottomrule
+\end{tabularx}
+\caption{Data inventory to complete using the final dataset.}
+\end{table}
+\subsection{Target exploration}
+\placeholder{Summarise return prevalence, missing spend labels, spend skew and extreme values. Explain which rows are eligible for regression and how genuinely missing spend differs from zero spend. Insert target-distribution figures here.}
+\subsection{Data-quality audit and cleaning}
+\placeholder{Describe missingness, placeholder codes, invalid ranges, known sign errors, duplicates and consistency checks. Separate detected problems from repaired ones. Explain the order of diagnosis.yaml rules and report before/after counts.}
+\subsection{Customer join and engineered features}
+\placeholder{Document the actual preparation order and join validation. Group engineered features into recency/frequency, spending trends, customer stage and basket characteristics. State zero-denominator handling and purchase-time availability.}
+\subsection{Leakage controls}
+\placeholder{Explain exclusion of identifiers and both targets, independent preparation of test rows and fold-specific learned transformations. Check the availability of joined customer attributes at prediction time.}

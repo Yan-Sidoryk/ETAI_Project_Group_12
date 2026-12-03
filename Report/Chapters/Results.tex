@@ -1,0 +1,40 @@
+\clearpage
+\section{Results and Discussion}
+\subsection{Cleaning and feature-selection outcomes}
+\placeholder{Report actual repairs, unresolved quality issues and retained feature counts. Reference audit and selection outputs.}
+\subsection{Classification comparison}
+\placeholder{Insert the baseline, evaluated algorithms and selected model. Report development variation and final holdout results separately, with the relevant threshold. Explain whether improvements are practically meaningful.}
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{Xlll}
+\toprule
+Candidate & CV F1 & CV variability & Threshold \\
+\midrule
+Baseline & \resultplaceholder & \resultplaceholder & \resultplaceholder \\
+\textit{Candidate} & \resultplaceholder & \resultplaceholder & \resultplaceholder \\
+\textit{Selected model} & \resultplaceholder & \resultplaceholder & \resultplaceholder \\
+\bottomrule
+\end{tabularx}
+\caption{Classification development comparison; replace placeholders with verified results.}
+\end{table}
+\subsection{Regression comparison}
+\placeholder{Report baseline and model RMSE, MAE and R-squared on the stated eligible population. Separate CV from holdout. Discuss large-spend errors and alternative target/loss choices actually tested.}
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{Xlll}
+\toprule
+Candidate & CV RMSE (EUR) & CV MAE (EUR) & CV R-squared \\
+\midrule
+Baseline & \resultplaceholder & \resultplaceholder & \resultplaceholder \\
+\textit{Candidate} & \resultplaceholder & \resultplaceholder & \resultplaceholder \\
+\textit{Selected model} & \resultplaceholder & \resultplaceholder & \resultplaceholder \\
+\bottomrule
+\end{tabularx}
+\caption{Regression development comparison; use the same eligible rows across candidates.}
+\end{table}
+\subsection{Effect of preprocessing, selection and tuning}
+\placeholder{Compare controlled experiments and tuned versus configured baselines. Include unsuccessful alternatives where they explain final decisions. Avoid presenting reused development scores as independent confirmation.}
+\subsection{Final holdout and error analysis}
+\placeholder{Present frozen-model holdout metrics, classification confusion matrix and regression residuals. Discuss temporal changes, new versus returning customers and end-to-end spend errors if measured.}
+\subsection{Kaggle submission and business interpretation}
+\placeholder{Record the final submitted file/version, verified competition score and metric if available. Explain practical implications without assuming predictive relationships are causal.}
