@@ -4,6 +4,7 @@ import os
 import joblib
 import numpy as np
 
+from src.evaluate import spend_range
 from src.features import prepare, split_features_target
 
 MODEL_FILES = {"classification": "classifier.joblib", "regression": "regressor.joblib"}
@@ -32,3 +33,12 @@ def predict_spend(model: dict, purchases, clients):
     X, _ = split_features_target(rows, model["config"], "regression")
     spend = model["pipeline"].predict(X[model["features"]])
     return np.clip(spend, 0, None).round(2)
+
+
+def predict_spend_range(model: dict, purchases, clients) -> tuple:
+    """(lower, upper) spend percentiles in EUR (config regression.interval), with the saved conformal margins,
+    ordered, clipped at zero and rounded."""
+    rows = prepare(purchases, clients, model["config"])
+    X, _ = split_features_target(rows, model["config"], "regression")
+    lower, upper = (pipeline.predict(X[model["features"]]) for pipeline in model["interval"])
+    return tuple(bound.round(2) for bound in spend_range(lower, upper, model["interval_margins"]))

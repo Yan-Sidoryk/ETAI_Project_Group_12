@@ -77,12 +77,15 @@ python main.py explain --task classification   # SHAP: outputs/shap_<task>_globa
 python main.py explain --task regression
 ```
 
-`predict` writes two files:
+`predict` writes three files:
 - `outputs/submission.csv`: the Kaggle file, one row per test purchase with `repeat_purchase_90d`.
 - `outputs/regression_predictions.csv`: predicted `spend_next_90d` for the purchases predicted to return.
+- `outputs/spend_intervals.csv`: the same rows plus `spend_p10` and `spend_p90`, the range that should hold 80% of real
+  spends (see "Spend range" below). It is a separate file so the two required files keep exactly their columns.
 
 `client` reads one purchase from a JSON file whose fields are the columns of `data/test.csv`, and prints the probability
-of buying again, the decision and the expected 90-day spend (0 when the decision is "does not return").
+of buying again, the decision and the expected 90-day spend (0 when the decision is "does not return"), with its likely
+range when the customer is predicted to return.
 It also lists the five features that moved the probability and the spend most (SHAP).
 Any field can be left out, but a missing `prior_purchase_count` means "first purchase": leave out the history fields
 and `customer_id` only for a genuinely new customer, as in `examples/new_customer.json`. For a returning customer,
@@ -188,7 +191,7 @@ comparison, SHAP explanations, all seven commands, integration tests, reproducib
 | Regression (RMSE, EUR) | LightGBM (tuned, `lightgbm_tuned`) | 1,935 ± 182 | 2,472 | 2,540 (floor 3,289), MAE 1,258, R² 0.40 |
 
 Figures from the 6 Dec 2026 runs (`outputs/run_20261206_111017.txt` classification,
-`outputs/run_20261206_120153.txt` regression, `outputs/runs.csv`). Until 6 Dec the classifier was the untuned
+`outputs/run_20261206_150920.txt` regression, `outputs/runs.csv`). Until 6 Dec the classifier was the untuned
 random forest (300 trees, `min_samples_leaf` 5) at threshold 0.41: CV 0.751, hold-out 0.788, ROC-AUC 0.805, but a
 train-validation gap of 0.134 against 0.018 for tuned XGBoost. Kaggle (public leaderboard), earlier submissions:
 random forest 0.809 at threshold 0.5 and 0.799 at 0.41; tuned random forest 0.803, tuned XGBoost 0.809, soft voting
@@ -375,9 +378,41 @@ and base value + contributions equals each prediction exactly (checked in the te
 - Per purchase (`client`): the five features that moved the probability (percentage points) and the spend (EUR) most
   from the average prediction, e.g. a new customer is pulled down by having no purchases in the last year.
 
+**Spend range: the open-ended objective** (6 Dec 2026, `regression.interval` in `config.yaml`). One expected spend
+hides how uncertain it is: spend is right-skewed and the point model's typical error is large (hold-out MAE about
+1,260 EUR). For account management, a range is more useful: "this customer will most likely spend between 740 and
+4,900 EUR" instead of "2,765 EUR". Goal: a range that holds the real spend for **80%** of returning customers, with
+10% falling below it and 10% above.
+
+- **Two percentile models.** LightGBM with the quantile (pinball) loss, one for the 10th and one for the 90th
+  percentile, with `lightgbm_tuned`'s parameters and the same per-fold feature selection and preprocessing as the
+  point model. `train --task regression` assesses and saves them with the point model.
+- **Conformal calibration.** Raw quantile models were too narrow: only 66% of real spends fell inside on CV, with
+  16% below and 18% above. Conformalized quantile regression (Romano, Patterson & Candès, NeurIPS 2019) fixes this
+  from rows the models did not see: on the out-of-fold predictions, each bound gets a margin so that 10% of real spends
+  fall below the lower bound and 10% above the upper one. Margins from the development folds: lower bound −63 EUR,
+  upper bound +854 EUR (most misses were big spenders above the range).
+- **Honest check.** On CV, fold *k* is calibrated with margins from earlier folds only. On the hold-out, the margins
+  come from the development folds only and the models are fitted on the development rows.
+
+| Spend range (target 80% inside) | Inside | Below | Above | Median width |
+|---|---|---|---|---|
+| CV, raw (5 folds) | 66.1% | 16.1% | 17.8% | 2,510 EUR |
+| CV, calibrated (folds 2-5) | 77.7% | 15.7% | 6.6% | 3,834 EUR |
+| Hold-out, raw | 75.6% | 12.7% | 11.7% | 2,547 EUR |
+| **Hold-out, calibrated** | **84.8%** | 7.9% | 7.2% | 3,464 EUR |
+
+Calibrated CV coverage rises with the calibration data available (folds 2-5: 71.9, 77.4, 80.1, 81.4%), and the
+hold-out lands slightly above target. The ranges are wide (test purchases: median 300 to 4,301 EUR around a median
+expected spend of 1,836 EUR), and that is the message: a single expected spend is a rough guide, so retention
+effort should weigh the upper bound (who **could** be a large spender), not only the point estimate. `predict` writes
+the ranges to `outputs/spend_intervals.csv`; `client` prints them, e.g. "Likely range (80% of similar purchases):
+742.56 to 4,925.47 EUR" for `examples/returning_customer.json`. The lower bound is still exceeded too often on CV
+(15.7% below vs 10%), but not on the hold-out (7.9%); small spends vary most between periods.
+
 ### Next steps
 
-1. **Open-ended objective** [open-ended 1.5]: error analysis, stability over time or spend uncertainty.
+1. **Open-ended objective, write-up**: discuss the spend range in the report (business meaning, limits).
 2. **Known issues** below.
 3. **Before delivery:** final `train` for both tasks, `predict`, choose the final Kaggle submission, build
    `Group12_ETAI_2627.zip`.

@@ -81,6 +81,13 @@ def build_estimator(task: str, config: dict, model_config: dict):
     return model
 
 
+def interval_pipelines(config: dict) -> list:
+    """Unfitted pipelines for the lower and upper spend percentile (regression.interval): LightGBM, quantile loss."""
+    interval = config["regression"]["interval"]
+    return [build_pipeline("regression", config, {"type": "lightgbm", "params": {
+        **interval["params"], "objective": "quantile", "alpha": q}}) for q in interval["quantiles"]]
+
+
 def build_pipeline(task: str, config: dict, model_config: dict) -> Pipeline:
     """Build an unfitted preprocessing/model pipeline from explicit model settings.
 

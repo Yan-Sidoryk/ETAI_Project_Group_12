@@ -33,6 +33,7 @@ class PipelineRoutesTest(unittest.TestCase):
         cls.config["outputs"] = {
             "submission": str(Path(cls.directory.name) / "outputs/submission.csv"),
             "regression_predictions": str(Path(cls.directory.name) / "outputs/regression.csv"),
+            "spend_intervals": str(Path(cls.directory.name) / "outputs/intervals.csv"),
             "scoreboard": str(Path(cls.directory.name) / "outputs/runs.csv"),
         }
         cls.config["validation"]["n_splits"] = 2
@@ -100,6 +101,11 @@ class PipelineRoutesTest(unittest.TestCase):
         self.assertTrue((regression["spend_next_90d"] >= 0).all())
         spend = predict_spend(load_model(config, "regression"), test, clients)
         np.testing.assert_allclose(regression["spend_next_90d"], spend[selected])
+        # spend range: same rows as the regression file, lower <= upper, never negative
+        intervals = pd.read_csv(config["outputs"]["spend_intervals"])
+        self.assertEqual(list(intervals.columns), ["ID", "repeat_purchase_90d", "spend_next_90d", "spend_p10", "spend_p90"])
+        self.assertEqual(list(intervals["ID"]), list(regression["ID"]))
+        self.assertTrue((intervals["spend_p10"] >= 0).all() and (intervals["spend_p10"] <= intervals["spend_p90"]).all())
         classifier = load_model(config, "classification")
         batch_probability, _ = classify(classifier, test, clients)
         single_probability, _ = classify(classifier, test.iloc[[0]], clients)
@@ -125,6 +131,8 @@ class PipelineRoutesTest(unittest.TestCase):
             self.assertIn("Probability of buying again within 90 days:", output)
             self.assertIn("Expected spend in the next 90 days:", output)
             self.assertIn("Why this probability", output)
+            if "returns (1)" in output:
+                self.assertIn("Likely range (80% of similar purchases)", output)
 
         path = Path(self.config["paths"]["models_dir"]) / "classifier.joblib"
         original = path.read_bytes()

@@ -129,6 +129,54 @@ def cross_validate_pipeline(pipeline, X, y, cv, task: str, task_config: dict) ->
     return pd.DataFrame(rows)
 
 
+def spend_range(lower, upper, margins=(0.0, 0.0)) -> tuple:
+    """
+    (lower, upper) in EUR: each bound moved by its conformal margin (lower - margin_low, upper + margin_high), then
+    ordered (separately fitted quantile models can cross) and clipped at zero.
+    """
+    lower, upper = np.asarray(lower) - margins[0], np.asarray(upper) + margins[1]
+    return np.clip(np.minimum(lower, upper), 0, None), np.clip(np.maximum(lower, upper), 0, None)
+
+
+def conformal_margins(y, lower, upper, quantiles) -> tuple:
+    """
+    Conformalized quantile regression (Romano, Patterson & Candes, NeurIPS 2019), one margin per side. From rows the
+    quantile models did not see: margin_low is the (1 - q_low) quantile of (lower - y), margin_high the q_high
+    quantile of (y - upper), so moving the bounds by them leaves q_low of those rows below and 1 - q_high above.
+    Positive margins widen the range, negative ones narrow it.
+    """
+    y = np.asarray(y)
+    return float(np.quantile(lower - y, 1 - quantiles[0])), float(np.quantile(y - upper, quantiles[1]))
+
+
+def interval_scores(y, lower, upper) -> dict:
+    """How often the real spend falls inside, below and above the predicted range, and the range's median width."""
+    y = np.asarray(y)
+    return {"coverage": np.mean((y >= lower) & (y <= upper)), "below_lower": np.mean(y < lower),
+            "above_upper": np.mean(y > upper), "median_width": np.median(upper - lower)}
+
+
+def cross_validate_interval(pipelines: list, X, y, cv, quantiles) -> tuple:
+    """
+    Out-of-fold quantile predictions, with the lower and upper pipelines fitted on each fold's training rows only.
+    Returns (per-fold scores, margins from all folds). Each fold is scored raw, and calibrated with margins from the
+    EARLIER folds only (the first fold has none), so its calibration never uses its own or later rows.
+    """
+    folds, rows = [], []
+    for fold, (train_idx, val_idx) in enumerate(cv.split(X), start=1):
+        lower, upper = (clone(p).fit(X.iloc[train_idx], y.iloc[train_idx]).predict(X.iloc[val_idx]) for p in pipelines)
+        y_val = y.iloc[val_idx].to_numpy()
+        row = {"fold": fold, **interval_scores(y_val, *spend_range(lower, upper))}
+        if folds:
+            earlier = [np.concatenate(part) for part in zip(*folds)]
+            margins = conformal_margins(*earlier, quantiles)
+            row.update({f"calibrated_{k}": v
+                        for k, v in interval_scores(y_val, *spend_range(lower, upper, margins)).items()})
+        folds.append((y_val, lower, upper))
+        rows.append(row)
+    return pd.DataFrame(rows), conformal_margins(*[np.concatenate(part) for part in zip(*folds)], quantiles)
+
+
 def fold_f1_at(fold_scores: pd.DataFrame, threshold: float) -> np.ndarray:
     """F1 of every fold's validation rows at one fixed threshold."""
     return np.array([f1_score(y, p >= threshold, zero_division=0)
