@@ -90,7 +90,10 @@ range when the customer is predicted to return.
 It also lists the five features that moved the probability and the spend most (SHAP).
 Any field can be left out, but a missing `prior_purchase_count` means "first purchase": leave out the history fields
 and `customer_id` only for a genuinely new customer, as in `examples/new_customer.json`. For a returning customer,
-fill in the history fields as `test.csv` provides them.
+fill in the history fields as `test.csv` provides them. The file is checked before any prediction: unknown fields,
+text where a number is expected, a number where a category is expected, or a date not written as YYYY-MM-DD are all
+reported together, as a message. Each saved model also records its task, so a swapped or outdated model file is
+refused with the `train` command to run.
 
 `compare` prints the task's table, best model first, and saves it to `outputs/comparison_<task>.csv`.
 `train` saves the model named by `classification.model` / `regression.model` in `config.yaml`.
@@ -191,8 +194,8 @@ comparison, SHAP explanations, all seven commands, integration tests, reproducib
 | Classification (F1) | XGBoost (tuned, `xgboost_tuned`), threshold 0.43 | 0.752 ± 0.017 | 0.712 | 0.787 (floor 0.753), ROC-AUC 0.811 |
 | Regression (RMSE, EUR) | LightGBM (tuned, `lightgbm_tuned`) | 1,935 ± 182 | 2,472 | 2,540 (floor 3,289), MAE 1,258, R² 0.40 |
 
-Figures from the 6 Dec 2026 runs (`outputs/run_20261206_111017.txt` classification,
-`outputs/run_20261206_151953.txt` regression, `outputs/runs.csv`). Until 6 Dec the classifier was the untuned
+Figures from the 6 Dec 2026 runs (`outputs/run_20261206_154758.txt` classification,
+`outputs/run_20261206_154805.txt` regression, `outputs/runs.csv`). Until 6 Dec the classifier was the untuned
 random forest (300 trees, `min_samples_leaf` 5) at threshold 0.41: CV 0.751, hold-out 0.788, ROC-AUC 0.805, but a
 train-validation gap of 0.134 against 0.018 for tuned XGBoost. Kaggle (public leaderboard), earlier submissions:
 random forest 0.809 at threshold 0.5 and 0.799 at 0.41; tuned random forest 0.803, tuned XGBoost 0.809, soft voting
@@ -251,6 +254,9 @@ between folds (15-38 of 60 for classification), but the scores do not, because s
 features carry the same signal and the models score the same with any member of a group. Selection stays on: it
 matches or beats all features for both saved models, and it leaves fewer inputs to explain.
 The fair summary is "selection doesn't hurt, and it leaves fewer features to explain."
+To reproduce: run `compare` for both tasks, set `feature_selection.method: none` in `config.yaml`, run them again
+(same folds, same seed), and compare the two `outputs/comparison_<task>.csv` tables; then set it back to
+`permutation`.
 
 **Preprocessing** (25 Nov 2026): `robust` scaler, `median` imputer, `constant` for missing categories; encoder
 `ordinal` for classification and `onehot` for regression. The grid (`experiment`, random forest) put all 24
@@ -456,10 +462,15 @@ most valuable effort is keeping the frequent, high-spending customers who alread
 
 ### Next steps
 
-1. **Open-ended objective, write-up**: discuss the spend range in the report (business meaning, limits).
-2. **Known issues** below.
-3. **Before delivery:** final `train` for both tasks, `predict`, choose the final Kaggle submission, build
-   `Group12_ETAI_2627.zip`.
+1. **Report:** metric choice and interpretation (why F1, why a threshold below 0.5, what precision and recall mean
+   for incentive spending); business meaning of the spend range and the action map (notebook 05); the negative results
+   (selection, voting, model families, customer history, preprocessing grid) as one finding: about 0.75 F1 is what
+   the information supports. Peer-reviewed sources only.
+2. **Kaggle:** submit the current `outputs/submission.csv` (tuned XGBoost at 0.43, not scored yet).
+3. **Before delivery** (target 15 Dec for the full early-delivery bonus): final `train` for both tasks, `predict`,
+   re-run notebooks 03-05, then a clean clone running every command of this README in order (`uv sync`, tests,
+   `train`, `predict`, `client`, `explain`, notebooks), build `Group12_ETAI_2627.zip`, commit and push.
+4. **Defense:** every member can explain every file, including `src/evaluate.py` and notebooks 03-05.
 
 ### Known issues
 
@@ -468,16 +479,19 @@ most valuable effort is keeping the frequent, high-spending customers who alread
 | R1 | Every `train` run prints the hold-out score, so it can drift into choices | Choose models, features and the threshold from CV only |
 | R2 | `compare` sorts every regression metric ascending: correct for RMSE/MAE, backwards for R² | Store a direction per metric |
 | R3 | Scores use raw spend; delivered spend is clipped at 0 and rounded | Score the clipped values, or measure the difference |
-| R4 | The `clientes.csv` join does not check `customer_id` is unique | Merge with `validate="many_to_one"` |
-| R5 | `client` crashes on non-numeric values or bad dates; saved models are not checked against their task | Validate input with clear messages |
 
-### Open questions
+### Decisions on the former open questions (6 Dec 2026)
 
-1. **Coherence:** keep "spend only for predicted returners", or show probability × conditional spend in the client?
-2. **Customer's past outcomes as a feature:** whether a customer returned after their earlier purchases is not in the
-   row. It could be computed from earlier training labels (only labels whose 90-day window closed before the purchase,
-   inside each fold, with the same delay as in test). Ask the professor whether it is allowed before building it.
-3. **Client input:** JSON file now; an interactive prompt or small UI could count toward the open-ended part.
+1. **Coherence:** spend is predicted **only for purchases the classifier says will return** (0 EUR otherwise, in
+   `predict` and `client`). The two outputs can then never disagree: every row of `regression_predictions.csv` is a
+   predicted returner, and no predicted non-returner gets a spend. Probability × spend was not adopted: it mixes two
+   questions (will they return, how much if they do) into one number that matches neither target. The potential of
+   customers predicted not to return is still shown where it helps decisions: notebook 05 maps every test purchase
+   by probability and spend range.
+2. **Customer's past outcomes as a feature:** tested in notebook 03 with an as-of, per-fold step (no leakage). Real
+   signal, but already carried by `purchase_rate` and the gap features (Spearman 0.89); no gain, so not added.
+3. **Client input:** stays a JSON file, now validated with clear messages. The open-ended part is the spend range
+   (notebook 05) instead of a UI.
 
 ### Coding rules
 

@@ -1,4 +1,4 @@
-Run: 20261206_151953
+Run: 20261206_154805
 Task: regression
 Model: lightgbm_tuned  params={'n_estimators': 350, 'learning_rate': 0.01721, 'num_leaves': 25, 'min_child_samples': 57, 'colsample_bytree': 0.4362, 'reg_lambda': 0.01076, 'verbose': -1}
 Preprocessing: {'scaler': 'robust', 'numeric_imputer': 'median', 'categorical_imputer': 'constant', 'encoder': 'onehot', 'min_frequency': 20, 'categorical_features': ['payment_type', 'salesperson', 'commercial_zone', 'transport_method', 'warehouse', 'document_series', 'country_or_region', 'commercial_region']}

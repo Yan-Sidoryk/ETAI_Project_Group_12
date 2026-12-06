@@ -15,7 +15,11 @@ def load_model(config: dict, task: str) -> dict:
     path = os.path.join(config["paths"]["models_dir"], MODEL_FILES[task])
     if not os.path.exists(path):
         raise SystemExit(f"No saved model at {path}. Run first: python main.py train --task {task}")
-    return joblib.load(path)
+    model = joblib.load(path)
+    if not isinstance(model, dict) or model.get("task") != task:  # a swapped, foreign or outdated file
+        raise SystemExit(f"{path} is not a {task} model saved by this pipeline. "
+                         f"Run again: python main.py train --task {task}")
+    return model
 
 
 def classify(model: dict, purchases, clients):

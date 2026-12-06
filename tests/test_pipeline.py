@@ -155,6 +155,36 @@ class PipelineRoutesTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "train --task regression"):
             load_model(config, "regression")
 
+    def test_client_reports_bad_input_without_a_stack_trace(self):
+        cases = {
+            "not json {": "not valid JSON",
+            json.dumps([{"prior_purchase_count": 3}]): "one purchase as an object",
+            json.dumps({"prior_purchase_count": "three", "Total a Pagar": True}): "prior_purchase_count: expected a number",
+            json.dumps({"purchase_date": "06/12/2026"}): "purchase_date: expected a date as YYYY-MM-DD",
+            json.dumps({"payment_type": 7}): "payment_type: expected text",
+        }
+        for content, message in cases.items():
+            with self.subTest(message=message):
+                path = Path(self.directory.name) / "bad.json"
+                path.write_text(content, encoding="utf-8")
+                with self.assertRaisesRegex(SystemExit, message):
+                    self.run_route(main.client, input=str(path))
+        # both problems of one file are reported together
+        path.write_text(json.dumps({"prior_purchase_count": "three", "Total a Pagar": True}), encoding="utf-8")
+        with self.assertRaisesRegex(SystemExit, "(?s)prior_purchase_count.*Total a Pagar"):
+            self.run_route(main.client, input=str(path))
+        with self.assertRaisesRegex(SystemExit, "No such file"):
+            self.run_route(main.client, input=str(Path(self.directory.name) / "absent.json"))
+
+    def test_a_model_saved_for_the_other_task_is_refused(self):
+        models = Path(self.config["paths"]["models_dir"])
+        config = copy.deepcopy(self.config)
+        config["paths"]["models_dir"] = str(Path(self.directory.name) / "swapped")
+        Path(config["paths"]["models_dir"]).mkdir(exist_ok=True)
+        (Path(config["paths"]["models_dir"]) / "regressor.joblib").write_bytes((models / "classifier.joblib").read_bytes())
+        with self.assertRaisesRegex(SystemExit, "is not a regression model"):
+            load_model(config, "regression")
+
 
 if __name__ == "__main__":
     unittest.main()

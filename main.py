@@ -259,7 +259,8 @@ def train(args):
         interval = [p.fit(X_all, y_all) for p in interval]
     model_path = os.path.join(config["paths"]["models_dir"], MODEL_FILES[task])
     os.makedirs(config["paths"]["models_dir"], exist_ok=True)
-    joblib.dump({"pipeline": pipeline, "threshold": threshold, "interval": interval, "interval_margins": margins,
+    joblib.dump({"task": task, "pipeline": pipeline, "threshold": threshold, "interval": interval,
+                 "interval_margins": margins,
                  "interval_log": task == "regression" and config["regression"]["interval"].get("log_target", False),
                  "features": list(X_all.columns), "config": config, "run": run}, model_path)
 
@@ -358,20 +359,49 @@ def explain(args):
     print(f"\nSaved: {csv_path}\nSaved: {plot_path}")
 
 
+def read_purchase(path: str, test: pd.DataFrame) -> dict:
+    """
+    One purchase from a JSON file, checked against the test schema: an object whose fields are test.csv columns,
+    numbers where test.csv has numbers, text for categories, purchase_date as YYYY-MM-DD. Every problem is reported
+    at once as a clear message (SystemExit), never as a stack trace. Fields set to null are dropped (= missing).
+    """
+    try:
+        with open(path, encoding="utf-8") as file:
+            record = json.load(file)
+    except FileNotFoundError:
+        raise SystemExit(f"No such file: {path}")
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"{path} is not valid JSON: {error}")
+    if not isinstance(record, dict):
+        raise SystemExit('The JSON file must hold one purchase as an object: {"field": value, ...}')
+
+    unknown = sorted(set(record) - set(test.columns))
+    if unknown:
+        raise SystemExit(f"Unknown fields: {unknown}. Allowed fields: {list(test.columns)}")
+    problems = []
+    for name, value in record.items():
+        if value is None:
+            continue
+        if name == "purchase_date":
+            if not isinstance(value, str) or pd.isna(pd.to_datetime(value, format="%Y-%m-%d", errors="coerce")):
+                problems.append(f"purchase_date: expected a date as YYYY-MM-DD, got {value!r}")
+        elif pd.api.types.is_numeric_dtype(test[name]):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                problems.append(f"{name}: expected a number, got {value!r}")
+        elif not isinstance(value, str):
+            problems.append(f"{name}: expected text, got {value!r}")
+    if problems:
+        raise SystemExit("Invalid fields:\n  " + "\n  ".join(problems))
+    return {name: value for name, value in record.items() if value is not None}
+
+
 def client(args):
     """Read one purchase from JSON, predict with saved models, and print the result."""
     config = load_config()
     classifier = load_model(config, "classification")
     regressor = load_model(config, "regression")
     test, clients = load_data(config, "test")
-    with open(args.input, encoding="utf-8") as file:
-        record = json.load(file)
-
-    # Validate fields and use the test schema for names and data types.
-    unknown = sorted(set(record) - set(test.columns))
-    if unknown:
-        raise SystemExit(f"Unknown fields: {unknown}. Allowed fields: {list(test.columns)}")
-    record = {name: value for name, value in record.items() if value is not None}
+    record = read_purchase(args.input, test)
 
     # Preserve the existing policy: an omitted prior count means a first purchase.
     if "prior_purchase_count" not in record:

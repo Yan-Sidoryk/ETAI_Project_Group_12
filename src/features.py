@@ -15,8 +15,8 @@ def prepare(df: pd.DataFrame, clients: pd.DataFrame, config: dict) -> pd.DataFra
 
         Apply the cleaning rules in `config["diagnosis"]`, then left-join the
         customer columns in `config["client_columns"]` on `customer_id`. The join
-        keeps purchases with no matching customer and can duplicate purchase
-        rows if `clients` contains multiple matches for a customer.
+        keeps purchases with no matching customer, and raises an error if
+        `clients` repeats a customer (which would duplicate purchase rows).
 
         Set `is_first_purchase` to 1 when `prior_purchase_count` is zero and to 0
         otherwise. Extract `purchase_month` as the calendar month (1–12) from
@@ -26,7 +26,8 @@ def prepare(df: pd.DataFrame, clients: pd.DataFrame, config: dict) -> pd.DataFra
         """
     out = clean_dataset(df, config["diagnosis"])
     client_columns = ["customer_id"] + config["client_columns"]
-    out = out.merge(clients[client_columns], on="customer_id", how="left")
+    # many_to_one: fails loudly if clientes.csv ever repeats a customer, instead of duplicating purchases
+    out = out.merge(clients[client_columns], on="customer_id", how="left", validate="many_to_one")
     return add_features(out)
 
 
