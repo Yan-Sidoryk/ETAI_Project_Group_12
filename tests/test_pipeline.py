@@ -188,3 +188,16 @@ class PipelineRoutesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OutlierRemovalTest(unittest.TestCase):
+    def test_removes_training_rows_only(self):
+        from sklearn.linear_model import LogisticRegression
+        from src.model import OutlierRemoval
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(200, 3))
+        y = (X[:, 0] > 0).astype(int)
+        model = OutlierRemoval(LogisticRegression(), contamination=0.1, random_state=0).fit(X, y)
+        self.assertEqual(model.n_removed_, 20)
+        self.assertEqual(model.predict_proba(X).shape, (200, 2))
+        np.testing.assert_array_equal(model.classes_, [0, 1])

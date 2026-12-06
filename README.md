@@ -28,7 +28,7 @@ data/           raw input CSVs (train, test, clientes, sample_submission)
 docs/           project brief (PDF + guidelines.md) and column descriptions
 notebooks/      01 data audit (exploration and cleaning rationale), 02 feature selection (method walkthrough),
                 03 customer history of outcomes (tested, not adopted), 04 other model families and voting,
-                05 spend range (open-ended objective, with the business charts)
+                05 spend range (open-ended objective, with the business charts), 06 outlier removal (tested, not adopted)
 models/         saved models (generated, git-ignored)
 outputs/        submissions, predictions, run reports (generated; the files the README cites are committed)
 ```
@@ -374,6 +374,24 @@ gamma 2,050 / 1,228; log target 2,204 / 1,282. Every loss that downweights the e
 RMSE, because RMSE is minimised by the mean; outlier removal and target clipping would act the same way. All
 differences are within fold noise (p >= 0.07).
 
+**Outlier removal** (6 Dec 2026, [notebook 06](notebooks/06_outliers.ipynb), `outliers` in `config.yaml`, `OutlierRemoval` in `src/model.py`). An Isolation
+Forest, fitted on each fold's preprocessed training rows, removes a share of them before the model is fitted; every row
+still gets a prediction. Saved models, same CV folds, against no removal:
+
+| Removed | Classification F1 (`xgboost_tuned`) | p | Regression RMSE (`lightgbm_tuned`) | p |
+|---|---|---|---|---|
+| none (kept) | **0.7519** | | **1,935** | |
+| 1% | 0.7525 | 0.91 | 1,943 | 0.74 |
+| 2% | 0.7528 | 0.87 | 1,944 | 0.71 |
+| 5% | 0.7512 | 0.76 | 1,981 | 0.13 |
+| 10% | 0.7512 | 0.83 | 1,986 | 0.27 |
+
+Classification moves by about 0.001 F1 (noise). Regression gets worse as more rows go (5%: worse in 4 of 5 folds), though
+no level is significant (p >= 0.13). The flagged rows are unusual but valid purchases, not errors and not mainly large
+spenders (at 5%: lower median spend, 645 vs 970 EUR, and 4.5% of the squared deviation); removing them only leaves
+fewer examples of the unusual purchases the model must still predict. `method: none` stays. Per-fold scores and the
+check of the flagged rows: [notebook 06](notebooks/06_outliers.ipynb); summary table: `outputs/outliers_cv.csv`.
+
 **Explainability** (25 Nov 2026, `src/explain.py`, SHAP TreeExplainer on the saved models). Rows pass through the saved
 pipeline's own selection and preprocessing; one-hot levels and missing flags are summed back into their raw feature,
 and base value + contributions equals each prediction exactly (checked in the tests).
@@ -468,9 +486,9 @@ most valuable effort is keeping the frequent, high-spending customers who alread
    the information supports. Peer-reviewed sources only.
 2. **Kaggle:** submit the current `outputs/submission.csv` (tuned XGBoost at 0.43, not scored yet).
 3. **Before delivery** (target 15 Dec for the full early-delivery bonus): final `train` for both tasks, `predict`,
-   re-run notebooks 03-05, then a clean clone running every command of this README in order (`uv sync`, tests,
+   re-run notebooks 03-06, then a clean clone running every command of this README in order (`uv sync`, tests,
    `train`, `predict`, `client`, `explain`, notebooks), build `Group12_ETAI_2627.zip`, commit and push.
-4. **Defense:** every member can explain every file, including `src/evaluate.py` and notebooks 03-05.
+4. **Defense:** every member can explain every file, including `src/evaluate.py` and notebooks 03-06.
 
 ### Known issues
 

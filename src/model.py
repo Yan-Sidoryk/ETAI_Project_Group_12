@@ -7,10 +7,12 @@ import os
 import numpy as np
 from catboost import CatBoostClassifier, CatBoostRegressor
 from lightgbm import LGBMClassifier, LGBMRegressor
+from sklearn.base import BaseEstimator, clone
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.dummy import DummyClassifier, DummyRegressor
 from sklearn.ensemble import (HistGradientBoostingClassifier, HistGradientBoostingRegressor,
-                              RandomForestClassifier, RandomForestRegressor, VotingClassifier)
+                              IsolationForest, RandomForestClassifier, RandomForestRegressor,
+                              VotingClassifier)
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier, XGBRegressor
@@ -46,6 +48,32 @@ FLOOR = {
     "classification": {"type": "dummy", "params": {"strategy": "constant", "constant": 1}},
     "regression": {"type": "dummy", "params": {"strategy": "mean"}},
 }
+
+
+class OutlierRemoval(BaseEstimator):
+    """
+    Fits `model` without the training rows an Isolation Forest flags as outliers: the `contamination` share of the
+    (preprocessed) rows it is given. Only training rows are removed; every row still gets a prediction.
+    """
+
+    def __init__(self, model, contamination=0.05, random_state=None):
+        self.model = model
+        self.contamination = contamination
+        self.random_state = random_state
+
+    def fit(self, X, y):
+        keep = IsolationForest(contamination=self.contamination, random_state=self.random_state).fit_predict(X) == 1
+        self.n_removed_ = int((~keep).sum())
+        self.model_ = clone(self.model).fit(X[keep], np.asarray(y)[keep])
+        if hasattr(self.model_, "classes_"):
+            self.classes_ = self.model_.classes_
+        return self
+
+    def predict(self, X):
+        return self.model_.predict(X)
+
+    def predict_proba(self, X):
+        return self.model_.predict_proba(X)
 
 
 def task_preprocessing(config: dict, task: str) -> dict:
@@ -99,10 +127,16 @@ def build_pipeline(task: str, config: dict, model_config: dict) -> Pipeline:
     `model_config` contains "type", optional "params", and optional "log_target".
     Each fold fits its own preprocessing. The seed is used unless params already
     specify random_state. A log-target regressor converts predictions back to EUR.
-    Steps: "select" (per-fold feature selection, when feature_selection.method is "permutation"), "prep", "model".
+    Steps: "select" (per-fold feature selection, when feature_selection.method is "permutation"), "prep", "model"
+    ("model" is wrapped in OutlierRemoval when outliers.method is "isolation_forest").
     """
     model_type = model_config["type"]
     model = build_estimator(task, config, model_config)
+    outliers = config.get("outliers") or {}
+    if outliers.get("method", "none") == "isolation_forest" and model_type != "dummy":
+        model = OutlierRemoval(model, outliers["contamination"], random_state=config["seed"])
+    elif outliers.get("method", "none") != "none":
+        raise ValueError(f"Unknown outliers.method: {outliers['method']}. Options: none, isolation_forest")
 
     preprocessing = task_preprocessing(config, task)
     preprocessor = build_preprocessor(preprocessing)
