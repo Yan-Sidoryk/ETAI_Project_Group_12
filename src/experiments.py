@@ -9,7 +9,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from src.evaluate import best_threshold, cross_validate_pipeline, validation_predictions
+from src.evaluate import LOWER_IS_BETTER, best_threshold, cross_validate_pipeline, validation_predictions
 from src.model import build_pipeline, task_preprocessing
 
 
@@ -116,7 +116,7 @@ def run_preprocessing_experiment(config, task, X, y, cv, models=None):
             # Checkpoint after each candidate so a long run retains completed results.
             table = pd.DataFrame(rows)
             rank_by = "f1_at_best" if "f1_at_best" in table else "cv_mean"
-            table = table.sort_values(rank_by, ascending=metric in ("rmse", "mae"), na_position="last", kind="stable")
+            table = table.sort_values(rank_by, ascending=metric in LOWER_IS_BETTER, na_position="last", kind="stable")
             table.to_csv(directory / "summary.csv", index=False)
             table.to_csv(latest_summary, index=False)
             fold_table = pd.DataFrame(fold_rows) if fold_rows else pd.DataFrame(

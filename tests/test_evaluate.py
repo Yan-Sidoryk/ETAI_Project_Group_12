@@ -76,8 +76,25 @@ class GapSignTest(unittest.TestCase):
         classification = cross_validate_pipeline(make_pipeline(KNeighborsClassifier(1)), X, (noisy > 0).astype(int), cv,
                                                  "classification",
                                                  {"selection_metric": "f1", "metrics": ["f1"], "threshold": 0.5})
+        r2 = cross_validate_pipeline(make_pipeline(KNeighborsRegressor(1)), X, noisy, cv, "regression",
+                                     {"selection_metric": "r2", "metrics": ["r2"]})  # a score: higher is better
         self.assertTrue((regression["gap"] > 0).all())
         self.assertTrue((classification["gap"] > 0).all())
+        self.assertTrue((r2["gap"] > 0).all())
+
+
+class DeliveredSpendScoreTest(unittest.TestCase):
+    def test_regression_is_scored_on_the_clipped_rounded_spend(self):
+        from src.evaluate import score_model
+
+        class Negative:  # predicts a negative spend, which predict and client deliver as 0
+            def predict(self, X):
+                return np.array([-100.0, 50.004])
+
+        scores = score_model(Negative(), None, np.array([0.0, 50.0]), "regression",
+                             {"metrics": ["rmse", "mae"]})
+        self.assertAlmostEqual(scores["rmse"], 0.0)
+        self.assertAlmostEqual(scores["mae"], 0.0)
 
 
 if __name__ == "__main__":

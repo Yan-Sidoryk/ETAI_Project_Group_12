@@ -28,7 +28,7 @@ from src.data import load_config, load_data
 from src.explain import global_importance, model_inputs, shap_values, top_factors
 from src.evaluate import (best_threshold, cross_validate_interval, cross_validate_pipeline, cv_report,
                           interval_scores, score_model, spend_range, split_holdout, TimeCalendarSplit,
-                          corrected_paired_ttest, fold_f1_at, validation_predictions)
+                          corrected_paired_ttest, fold_f1_at, validation_predictions, LOWER_IS_BETTER)
 from src.features import prepare, split_features_target
 from src.experiments import run_preprocessing_experiment
 from src.inference import MODEL_FILES, classify, load_model, predict_spend, predict_spend_range
@@ -99,10 +99,9 @@ def compare(args):
         sizes = folds["train_rows"].mean(), folds["val_rows"].mean()   # identical folds for every model
         table.append(row)
         print(f"  {name}: {selection_metric} = {folds['validation'].mean():.3f}")
-    lower_is_better = task == "regression"            # errors in EUR; classification metrics are scores
-    # Classification is ranked by F1 at each model's own best threshold, regression by RMSE.
+    # Classification is ranked by F1 at each model's own best threshold, regression by its selection metric.
     rank_by = "f1_at_best" if task == "classification" else selection_metric
-    table = pd.DataFrame(table).sort_values(rank_by, ascending=lower_is_better).reset_index(drop=True)
+    table = pd.DataFrame(table).sort_values(rank_by, ascending=rank_by in LOWER_IS_BETTER).reset_index(drop=True)
     # Each model against the best one, fold by fold: difference and corrected paired t-test p-value.
     best = table["model"].iloc[0]
     tests = [corrected_paired_ttest(per_fold[name], per_fold[best], *sizes) for name in table["model"]]

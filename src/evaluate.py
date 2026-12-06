@@ -72,17 +72,21 @@ _METRICS = {
 
 # name -> function(y_true, predicted spend), in EUR except r2
 _REGRESSION_METRICS = {"rmse": root_mean_squared_error, "mae": mean_absolute_error, "r2": r2_score}
+LOWER_IS_BETTER = {"rmse", "mae"}  # errors; every other metric (r2 and all classification metrics) is a score
+
+
+def delivered_spend(predicted) -> np.ndarray:
+    """The spend that is delivered (predict, client) and scored: no negative spend, rounded to cents."""
+    return np.clip(np.asarray(predicted, dtype=float), 0, None).round(2)
 
 
 def score_model(model, X, y, task: str, task_config: dict) -> dict:
     """Score a fitted model using configured metrics and classification threshold.
-
-    Regression metrics use raw EUR predictions, as before. Spend clipping and
-    rounding are applied only by the inference helper.
+    Regression is scored on the delivered spend (clipped at 0, rounded), exactly what `predict` writes.
     """
     metrics = task_config["metrics"]
     if task == "regression":
-        spend = model.predict(X)
+        spend = delivered_spend(model.predict(X))
         return {name: _REGRESSION_METRICS[name](y, spend) for name in metrics}
 
     probability = model.predict_proba(X)[:, 1]
@@ -118,7 +122,7 @@ def cross_validate_pipeline(pipeline, X, y, cv, task: str, task_config: dict) ->
         rows.append({"fold": fold, "train_rows": len(train_idx), "val_rows": len(val_idx), "train": train,
                      "validation": validation[selection_metric],
                      # positive = better on train than on validation (overfitting), for scores and errors alike
-                     "gap": (train - validation[selection_metric]) * (-1 if task == "regression" else 1),
+                     "gap": (train - validation[selection_metric]) * (-1 if selection_metric in LOWER_IS_BETTER else 1),
                      **validation})
         if "select" in model.named_steps:  # the features this fold's selection kept
             rows[-1]["kept"] = model.named_steps["select"].selected_

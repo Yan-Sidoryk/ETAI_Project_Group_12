@@ -2,9 +2,8 @@
 import os
 
 import joblib
-import numpy as np
 
-from src.evaluate import spend_range
+from src.evaluate import delivered_spend, spend_range
 from src.features import prepare, split_features_target
 
 MODEL_FILES = {"classification": "classifier.joblib", "regression": "regressor.joblib"}
@@ -36,7 +35,7 @@ def predict_spend(model: dict, purchases, clients):
     rows = prepare(purchases, clients, model["config"])
     X, _ = split_features_target(rows, model["config"], "regression")
     spend = model["pipeline"].predict(X[model["features"]])
-    return np.clip(spend, 0, None).round(2)
+    return delivered_spend(spend)
 
 
 def predict_spend_range(model: dict, purchases, clients) -> tuple:

@@ -543,14 +543,6 @@ most valuable effort is keeping the frequent, high-spending customers who alread
    `train`, `predict`, `client`, `explain`, notebooks), build `Group12_ETAI_2627.zip`, commit and push.
 4. **Defense:** every member can explain every file, including `src/evaluate.py` and notebooks 03-07.
 
-### Known issues
-
-| # | Issue | Fix |
-|---|---|---|
-| R1 | Every `train` run prints the hold-out score, so it can drift into choices | Choose models, features and the threshold from CV only |
-| R2 | `compare` sorts every regression metric ascending: correct for RMSE/MAE, backwards for R² | Store a direction per metric |
-| R3 | Scores use raw spend; delivered spend is clipped at 0 and rounded | Score the clipped values, or measure the difference |
-
 ### Decisions on the former open questions (6 Dec 2026)
 
 1. **Coherence:** spend is predicted **only for purchases the classifier says will return** (0 EUR otherwise, in
