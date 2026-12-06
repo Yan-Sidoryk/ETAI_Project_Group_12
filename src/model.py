@@ -82,10 +82,15 @@ def build_estimator(task: str, config: dict, model_config: dict):
 
 
 def interval_pipelines(config: dict) -> list:
-    """Unfitted pipelines for the lower and upper spend percentile (regression.interval): LightGBM, quantile loss."""
+    """
+    Unfitted pipelines for the lower and upper spend percentile (regression.interval): LightGBM, quantile loss. With
+    log_target they are fitted on log(1 + spend); a percentile of the log is the log of the percentile, so they
+    still predict the spend percentiles, in EUR.
+    """
     interval = config["regression"]["interval"]
-    return [build_pipeline("regression", config, {"type": "lightgbm", "params": {
-        **interval["params"], "objective": "quantile", "alpha": q}}) for q in interval["quantiles"]]
+    return [build_pipeline("regression", config, {"type": "lightgbm", "log_target": interval.get("log_target", False),
+                                                  "params": {**interval["params"], "objective": "quantile", "alpha": q}})
+            for q in interval["quantiles"]]
 
 
 def build_pipeline(task: str, config: dict, model_config: dict) -> Pipeline:

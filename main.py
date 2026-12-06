@@ -18,6 +18,7 @@ import warnings
 from datetime import datetime
 
 import joblib
+import numpy as np
 import pandas as pd
 from sklearn.base import clone
 from sklearn.metrics import f1_score
@@ -223,10 +224,11 @@ def train(args):
         # Spend range: the lower/upper percentile models, assessed on the same folds and hold-out as the point model.
         # Conformal margins come from the development folds only, so the hold-out check of the calibrated range is honest.
         interval, quantiles = interval_pipelines(config), config["regression"]["interval"]["quantiles"]
-        interval_cv, margins = cross_validate_interval(interval, X_dev, y_dev, cv, quantiles)
+        log = config["regression"]["interval"].get("log_target", False)
+        interval_cv, margins = cross_validate_interval(interval, X_dev, y_dev, cv, quantiles, log)
         bounds = [clone(p).fit(X_dev, y_dev).predict(X_holdout) for p in interval]
         raw_holdout = interval_scores(y_holdout, *spend_range(*bounds))
-        calibrated_holdout = interval_scores(y_holdout, *spend_range(*bounds, margins))
+        calibrated_holdout = interval_scores(y_holdout, *spend_range(*bounds, margins, log))
         calibrated_cv = interval_cv.filter(like="calibrated_").mean().rename(lambda k: k.removeprefix("calibrated_"))
         target = quantiles[1] - quantiles[0]
 
@@ -236,7 +238,9 @@ def train(args):
                     f"median width {s['median_width']:,.0f} EUR")
         summary += "\n".join([
             f"\n\nSpend range (percentiles {quantiles[0]:.0%}-{quantiles[1]:.0%}, quantile LightGBM + conformal margins)",
-            f"  margins from the development folds: lower bound -{margins[0]:,.0f} EUR, upper bound +{margins[1]:,.0f} EUR",
+            "  margins from the development folds: " + (
+                f"lower bound x{np.exp(-margins[0]):.2f}, upper bound x{np.exp(margins[1]):.2f} (on 1 + EUR)" if log else
+                f"lower bound -{margins[0]:,.0f} EUR, upper bound +{margins[1]:,.0f} EUR"),
             "  CV inside per fold, raw:         " + "  ".join(f"{v:.1%}" for v in interval_cv["coverage"]),
             "  CV inside per fold, calibrated:  " + "  ".join(
                 "   -  " if pd.isna(v) else f"{v:.1%}" for v in interval_cv["calibrated_coverage"]),
@@ -256,6 +260,7 @@ def train(args):
     model_path = os.path.join(config["paths"]["models_dir"], MODEL_FILES[task])
     os.makedirs(config["paths"]["models_dir"], exist_ok=True)
     joblib.dump({"pipeline": pipeline, "threshold": threshold, "interval": interval, "interval_margins": margins,
+                 "interval_log": task == "regression" and config["regression"]["interval"].get("log_target", False),
                  "features": list(X_all.columns), "config": config, "run": run}, model_path)
 
     save_scores(config["outputs"]["scoreboard"], {

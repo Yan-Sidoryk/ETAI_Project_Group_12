@@ -41,4 +41,4 @@ def predict_spend_range(model: dict, purchases, clients) -> tuple:
     rows = prepare(purchases, clients, model["config"])
     X, _ = split_features_target(rows, model["config"], "regression")
     lower, upper = (pipeline.predict(X[model["features"]]) for pipeline in model["interval"])
-    return tuple(bound.round(2) for bound in spend_range(lower, upper, model["interval_margins"]))
+    return tuple(bound.round(2) for bound in spend_range(lower, upper, model["interval_margins"], model["interval_log"]))

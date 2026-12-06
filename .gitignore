@@ -21,7 +21,7 @@ outputs/*
 !outputs/preprocessing_*_summary.csv
 # reports of the two saved models (update the names after retraining)
 !outputs/run_20261206_111017.txt
-!outputs/run_20261206_150920.txt
+!outputs/run_20261206_151953.txt
 
 #
 planning/

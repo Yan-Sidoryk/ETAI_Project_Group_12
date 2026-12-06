@@ -47,10 +47,11 @@ class SpendRangeTest(unittest.TestCase):
         rng = np.random.default_rng(0)
         y = rng.exponential(1000, 20000)
         lower, upper = np.full_like(y, 300.0), np.full_like(y, 1200.0)  # a badly placed raw range
-        margins = conformal_margins(y, lower, upper, [0.1, 0.9])
-        scores = interval_scores(y, *spend_range(lower, upper, margins))
-        self.assertAlmostEqual(scores["below_lower"], 0.1, delta=0.005)
-        self.assertAlmostEqual(scores["above_upper"], 0.1, delta=0.005)
+        for log in (False, True):  # margins in EUR, or ratios on log(1 + EUR)
+            margins = conformal_margins(y, lower, upper, [0.1, 0.9], log)
+            scores = interval_scores(y, *spend_range(lower, upper, margins, log))
+            self.assertAlmostEqual(scores["below_lower"], 0.1, delta=0.005)
+            self.assertAlmostEqual(scores["above_upper"], 0.1, delta=0.005)
 
     def test_crossed_and_negative_bounds_are_ordered_and_clipped(self):
         lower, upper = spend_range(np.array([500.0, -20.0]), np.array([100.0, -5.0]))

@@ -1,4 +1,4 @@
-Run: 20261206_150920
+Run: 20261206_151953
 Task: regression
 Model: lightgbm_tuned  params={'n_estimators': 350, 'learning_rate': 0.01721, 'num_leaves': 25, 'min_child_samples': 57, 'colsample_bytree': 0.4362, 'reg_lambda': 0.01076, 'verbose': -1}
 Preprocessing: {'scaler': 'robust', 'numeric_imputer': 'median', 'categorical_imputer': 'constant', 'encoder': 'onehot', 'min_frequency': 20, 'categorical_features': ['payment_type', 'salesperson', 'commercial_zone', 'transport_method', 'warehouse', 'document_series', 'country_or_region', 'commercial_region']}
@@ -46,14 +46,14 @@ Hold-out (692 rows)
   lightgbm_tuned:  rmse = 2539.574   mae = 1257.917   r2 = 0.396
 
 Spend range (percentiles 10%-90%, quantile LightGBM + conformal margins)
-  margins from the development folds: lower bound -63 EUR, upper bound +854 EUR
-  CV inside per fold, raw:         67.4%  63.1%  62.2%  69.0%  68.8%
-  CV inside per fold, calibrated:     -    71.9%  77.4%  80.1%  81.4%
+  margins from the development folds: lower bound x0.76, upper bound x1.42 (on 1 + EUR)
+  CV inside per fold, raw:         65.8%  62.2%  63.6%  66.7%  71.1%
+  CV inside per fold, calibrated:     -    77.1%  74.9%  81.4%  85.0%
     (fold k is calibrated with margins from folds before k only; fold 1 has none)
-  CV raw:                inside 66.1% (target 80%), below 16.1% (target 10%), above 17.8% (target 10%), median width 2,510 EUR
-  CV calibrated (2-5):   inside 77.7% (target 80%), below 15.7% (target 10%), above 6.6% (target 10%), median width 3,834 EUR
-  hold-out raw:          inside 75.6% (target 80%), below 12.7% (target 10%), above 11.7% (target 10%), median width 2,547 EUR
-  hold-out calibrated:   inside 84.8% (target 80%), below 7.9% (target 10%), above 7.2% (target 10%), median width 3,464 EUR
+  CV raw:                inside 65.9% (target 80%), below 13.1% (target 10%), above 21.0% (target 10%), median width 2,200 EUR
+  CV calibrated (2-5):   inside 79.6% (target 80%), below 14.1% (target 10%), above 6.3% (target 10%), median width 3,766 EUR
+  hold-out raw:          inside 75.1% (target 80%), below 10.8% (target 10%), above 14.0% (target 10%), median width 2,459 EUR
+  hold-out calibrated:   inside 87.4% (target 80%), below 7.4% (target 10%), above 5.2% (target 10%), median width 3,622 EUR
 
 Final model: refit on all 3425 training rows, saved to models\regressor.joblib
 
