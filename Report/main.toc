@@ -10,46 +10,46 @@
 \contentsline {subsection}{\numberline {2.2}Target exploration}{3}{subsection.2.2}%
 \contentsline {subsection}{\numberline {2.3}Customer join and engineered features}{5}{subsection.2.3}%
 \contentsline {subsection}{\numberline {2.4}Leakage controls}{5}{subsection.2.4}%
-\contentsline {section}{\numberline {3}Methodology}{7}{section.3}%
-\contentsline {subsection}{\numberline {3.1}Assessment design}{7}{subsection.3.1}%
-\contentsline {subsubsection}{\numberline {3.1.1}Temporal holdout and 90-day gap}{7}{subsubsection.3.1.1}%
-\contentsline {subsubsection}{\numberline {3.1.2}Expanding validation folds}{8}{subsubsection.3.1.2}%
-\contentsline {subsection}{\numberline {3.2}Preprocessing}{8}{subsection.3.2}%
-\contentsline {subsection}{\numberline {3.3}Feature selection}{9}{subsection.3.3}%
-\contentsline {subsection}{\numberline {3.4}Classification modelling}{9}{subsection.3.4}%
-\contentsline {subsubsection}{\numberline {3.4.1}Metrics and decision threshold}{10}{subsubsection.3.4.1}%
-\contentsline {subsection}{\numberline {3.5}Regression modelling}{10}{subsection.3.5}%
-\contentsline {subsubsection}{\numberline {3.5.1}Combining classification and regression}{11}{subsubsection.3.5.1}%
-\contentsline {subsection}{\numberline {3.6}Preprocessing experiments and hyperparameter tuning}{11}{subsection.3.6}%
-\contentsline {subsection}{\numberline {3.7}Reproducibility and model selection}{13}{subsection.3.7}%
-\contentsline {section}{\numberline {4}Results and Discussion}{14}{section.4}%
-\contentsline {subsection}{\numberline {4.1}Cleaning and feature-selection outcomes}{14}{subsection.4.1}%
-\contentsline {subsection}{\numberline {4.2}Classification comparison}{14}{subsection.4.2}%
-\contentsline {subsection}{\numberline {4.3}Regression comparison}{14}{subsection.4.3}%
-\contentsline {subsection}{\numberline {4.4}Effect of preprocessing, selection and tuning}{14}{subsection.4.4}%
-\contentsline {subsection}{\numberline {4.5}Final holdout and error analysis}{15}{subsection.4.5}%
-\contentsline {subsection}{\numberline {4.6}Kaggle submission and business interpretation}{15}{subsection.4.6}%
-\contentsline {section}{\numberline {5}Explainability and Additional Analysis}{16}{section.5}%
-\contentsline {subsection}{\numberline {5.1}Explanation method and output units}{16}{subsection.5.1}%
-\contentsline {subsection}{\numberline {5.2}Global model explanations}{16}{subsection.5.2}%
-\contentsline {subsection}{\numberline {5.3}Individual purchase explanations}{16}{subsection.5.3}%
-\contentsline {subsection}{\numberline {5.4}Additional contribution}{16}{subsection.5.4}%
-\contentsline {section}{\numberline {6}Deployment and Reproducibility}{17}{section.6}%
-\contentsline {subsection}{\numberline {6.1}Repository and configuration}{17}{subsection.6.1}%
-\contentsline {subsection}{\numberline {6.2}Terminal workflow}{17}{subsection.6.2}%
-\contentsline {subsection}{\numberline {6.3}Batch outputs and client interface}{17}{subsection.6.3}%
-\contentsline {subsection}{\numberline {6.4}Validation and operational checks}{17}{subsection.6.4}%
-\contentsline {section}{\numberline {7}Limitations and Future Improvements}{18}{section.7}%
-\contentsline {subsection}{\numberline {7.1}Data and evaluation limitations}{18}{subsection.7.1}%
-\contentsline {subsection}{\numberline {7.2}Pipeline and modelling limitations}{18}{subsection.7.2}%
-\contentsline {subsection}{\numberline {7.3}Prioritised improvements}{18}{subsection.7.3}%
-\contentsline {subsection}{\numberline {7.4}Responsible use}{18}{subsection.7.4}%
-\contentsline {section}{\numberline {8}Conclusion}{19}{section.8}%
-\contentsline {section}{References}{20}{section*.9}%
-\contentsline {section}{\numberline {A}Supporting Material}{21}{appendix.A}%
-\contentsline {subsection}{\numberline {A.1}Data column descriptions}{21}{subsection.A.1}%
-\contentsline {subsection}{\numberline {A.2}Full experiment and tuning results}{25}{subsection.A.2}%
-\contentsline {subsection}{\numberline {A.3}Feature definitions and cleaning rules}{25}{subsection.A.3}%
-\contentsline {subsection}{\numberline {A.4}Validation boundaries and configuration}{25}{subsection.A.4}%
-\contentsline {subsection}{\numberline {A.5}Additional explanations and error cases}{25}{subsection.A.5}%
-\contentsline {subsection}{\numberline {A.6}Execution and submission checklist}{26}{subsection.A.6}%
+\contentsline {section}{\numberline {3}Methodology}{6}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Assessment design}{6}{subsection.3.1}%
+\contentsline {subsubsection}{\numberline {3.1.1}Temporal holdout and 90-day gap}{6}{subsubsection.3.1.1}%
+\contentsline {subsubsection}{\numberline {3.1.2}Expanding validation folds}{7}{subsubsection.3.1.2}%
+\contentsline {subsection}{\numberline {3.2}Preprocessing}{7}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Feature selection}{8}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Classification modelling}{8}{subsection.3.4}%
+\contentsline {subsubsection}{\numberline {3.4.1}Metrics and decision threshold}{9}{subsubsection.3.4.1}%
+\contentsline {subsection}{\numberline {3.5}Regression modelling}{9}{subsection.3.5}%
+\contentsline {subsubsection}{\numberline {3.5.1}Combining classification and regression}{10}{subsubsection.3.5.1}%
+\contentsline {subsection}{\numberline {3.6}Preprocessing experiments and hyperparameter tuning}{10}{subsection.3.6}%
+\contentsline {subsection}{\numberline {3.7}Reproducibility and model selection}{12}{subsection.3.7}%
+\contentsline {section}{\numberline {4}Results and Discussion}{13}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Cleaning and feature-selection outcomes}{13}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Classification comparison}{13}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Regression comparison}{13}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Effect of preprocessing, selection and tuning}{13}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Final holdout and error analysis}{14}{subsection.4.5}%
+\contentsline {subsection}{\numberline {4.6}Kaggle submission and business interpretation}{14}{subsection.4.6}%
+\contentsline {section}{\numberline {5}Explainability and Additional Analysis}{15}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Explanation method and output units}{15}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Global model explanations}{15}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Individual purchase explanations}{15}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Additional contribution}{15}{subsection.5.4}%
+\contentsline {section}{\numberline {6}Deployment and Reproducibility}{16}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Repository and configuration}{16}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Terminal workflow}{16}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Batch outputs and client interface}{16}{subsection.6.3}%
+\contentsline {subsection}{\numberline {6.4}Validation and operational checks}{16}{subsection.6.4}%
+\contentsline {section}{\numberline {7}Limitations and Future Improvements}{17}{section.7}%
+\contentsline {subsection}{\numberline {7.1}Data and evaluation limitations}{17}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}Pipeline and modelling limitations}{17}{subsection.7.2}%
+\contentsline {subsection}{\numberline {7.3}Prioritised improvements}{17}{subsection.7.3}%
+\contentsline {subsection}{\numberline {7.4}Responsible use}{17}{subsection.7.4}%
+\contentsline {section}{\numberline {8}Conclusion}{18}{section.8}%
+\contentsline {section}{References}{19}{section*.9}%
+\contentsline {section}{\numberline {A}Supporting Material}{20}{appendix.A}%
+\contentsline {subsection}{\numberline {A.1}Data column descriptions}{20}{subsection.A.1}%
+\contentsline {subsection}{\numberline {A.2}Full experiment and tuning results}{24}{subsection.A.2}%
+\contentsline {subsection}{\numberline {A.3}Feature definitions and cleaning rules}{24}{subsection.A.3}%
+\contentsline {subsection}{\numberline {A.4}Validation boundaries and configuration}{24}{subsection.A.4}%
+\contentsline {subsection}{\numberline {A.5}Additional explanations and error cases}{24}{subsection.A.5}%
+\contentsline {subsection}{\numberline {A.6}Execution and submission checklist}{25}{subsection.A.6}%

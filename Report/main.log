@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.5.5)  6 DEC 2026 16:06
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.5.5)  6 DEC 2026 18:56
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1634,35 +1634,28 @@ LaTeX Font Info:    Font shape `OT1/ntxtlf/m/n' will be
 ]
 LaTeX Font Info:    Font shape `OT1/ntxtlf/m/it' will be
 (Font)              scaled to size 10.0pt on input line 73.
-
-
-LaTeX Warning: Reference `tab:data-quality' on page 4 undefined on input line 8
-1.
-
-
+) (./Chapters/methodology.tex
 
 [4]
 
-[5]) (./Chapters/methodology.tex
-
-[6]
+[5]
 LaTeX Font Info:    Font shape `OT1/ntxtlf/m/n' will be
 (Font)              scaled to size 8.8pt on input line 11.
 LaTeX Font Info:    Font shape `OT1/ntxtlf/m/n' will be
 (Font)              scaled to size 6.6pt on input line 11.
 
 
-[7
+[6
 
 ]
+
+[7]
 
 [8]
 
 [9]
 
 [10]
-
-[11]
 LaTeX Font Info:    Trying to load font information for TS1+ntxtlf on input lin
 e 114.
  (/usr/local/texlive/2025/texmf-dist/tex/latex/newtx/ts1ntxtlf.fd
@@ -1672,30 +1665,30 @@ LaTeX Font Info:    Font shape `TS1/ntxtlf/m/n' will be
 (Font)              scaled to size 12.0pt on input line 114.
 
 
-[12{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/tex-gyre/q-ts1.enc}])
+[11{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/tex-gyre/q-ts1.enc}])
 (./Chapters/Results.tex
 
-[13]
+[12]
 
-[14
+[13
 
 ]) (./Chapters/Explainability.tex
 
-[15]) (./Chapters/Deployment.tex
+[14]) (./Chapters/Deployment.tex
 
-[16
+[15
 
 ]) (./Chapters/Limitations.tex
 
-[17
+[16
 
 ]) (./Chapters/Conclusion.tex
 
-[18
+[17
 
 ])
 
-[19
+[18
 
 ]
 LaTeX Font Info:    Trying to load font information for OMS+ntxtt on input line
@@ -1712,7 +1705,7 @@ LaTeX Warning: Empty bibliography on input line 57.
 
 
 
-[20
+[19
 
 ] (./Chapters/appendix.tex
 LaTeX Font Info:    Font shape `OT1/ntxtlf/b/n' will be
@@ -1727,13 +1720,13 @@ Underfull \hbox (badness 10000) in paragraph at lines 50--50
 []|\OT1/ntxtt/m/n/10.95 days[]since[]previous[]
  []
 
-[21
+[20
 
-] [22] [23] [24])
+] [21] [22] [23])
 
-[25]
+[24]
 
-[26] (./main.aux)
+[25] (./main.aux)
  ***********
 LaTeX2e <2024-11-01> patch level 2
 L3 programming layer <2020/03/25>
@@ -1742,18 +1735,15 @@ L3 programming layer <2020/03/25>
 
 LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 
-
-LaTeX Warning: There were undefined references.
-
 Package logreq Info: Writing requests to 'main.run.xml'.
 \openout1 = `main.run.xml'.
 
  ) 
 Here is how much of TeX's memory you used:
- 46082 strings out of 473190
- 1007353 string characters out of 5715801
+ 46080 strings out of 473190
+ 1007328 string characters out of 5715801
  2071784 words of memory out of 5000000
- 68505 multiletter control sequences out of 15000+600000
+ 68504 multiletter control sequences out of 15000+600000
  610995 words of font info for 137 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  101i,13n,165p,1197b,8866s stack positions out of 10000i,1000n,20000p,200000b,200000s
@@ -1768,10 +1758,10 @@ type1/public/txfonts/txtt.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/p
 ublic/newtx/ztmb.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/new
 tx/ztmr.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/newtx/ztmri.
 pfb>
-Output written on main.pdf (30 pages, 240077 bytes).
+Output written on main.pdf (29 pages, 236529 bytes).
 PDF statistics:
- 498 PDF objects out of 1000 (max. 8388607)
- 439 compressed objects within 5 object streams
- 94 named destinations out of 1000 (max. 500000)
+ 494 PDF objects out of 1000 (max. 8388607)
+ 436 compressed objects within 5 object streams
+ 93 named destinations out of 1000 (max. 500000)
  445 words of extra memory for PDF output out of 10000 (max. 10000000)
 
