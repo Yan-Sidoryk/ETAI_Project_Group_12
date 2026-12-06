@@ -26,9 +26,10 @@ tests/          preprocessing, experiments, evaluation, tuning and command integ
 examples/       client inputs: returning_customer.json, new_customer.json
 data/           raw input CSVs (train, test, clientes, sample_submission)
 docs/           project brief (PDF + guidelines.md) and column descriptions
-notebooks/      01 data audit (exploration and cleaning rationale), 02 feature selection (method walkthrough)
+notebooks/      01 data audit (exploration and cleaning rationale), 02 feature selection (method walkthrough),
+                03 customer history of outcomes (tested, not adopted)
 models/         saved models (generated, git-ignored)
-outputs/        submissions, predictions, run reports (generated, git-ignored)
+outputs/        submissions, predictions, run reports (generated; the files the README cites are committed)
 ```
 
 ## Setup
@@ -328,6 +329,31 @@ The non-tree models do err differently (r 0.94-0.95 against 0.99 for the random 
 for being about 0.015 F1 weaker, so every vote stays within 0.003 of XGBoost alone and none is significant; ROC-AUC
 moves from 0.780 to at most 0.785. Seven models of four families reach 0.733-0.753 F1 and make nearly the same
 mistakes, so the limit is the information in the features, not the algorithm. The classifier stays `xgboost_tuned`.
+
+**Customer history of outcomes** (6 Dec 2026, [notebook 03](notebooks/03_customer_history.ipynb)). Brief rule 1
+lets a test row use the training data, so the same customer's past **outcomes** (did they return, how much they
+spent) could be features. To avoid leakage they are computed as of the purchase date (a row dated *d* uses the
+customer's labels from purchases dated <= *d* − 90 days, when they were known) by a step fitted on each fold's
+training rows only, so validation rows never see each other's labels, as test rows will only see the training file.
+Four features: number of known outcomes, past return rate, mean spend after earlier purchases, age of the newest known
+outcome. The notebook checks that no row's features change when its own label changes.
+
+The signal is real: 79% of validation rows have a known past outcome, and the return rate rises with the past return
+rate (29%, 46%, 64%, 82% for past rates of 0-25, 25-50, 50-75, 75-100%; ROC-AUC 0.756 alone). But it is already in
+the existing features, which are also fresher (computed up to the current purchase; the outcomes stop at least 90
+days earlier, up to about 20 months for the latest test rows):
+
+| Existing feature | Spearman with past return rate | ROC-AUC alone |
+|---|---|---|
+| `purchase_rate` | +0.89 | 0.774 |
+| `prior_mean_gap_days` | −0.89 | 0.757 |
+| `purchase_count_365d` | +0.75 | 0.774 |
+| past return rate (new) | 1 | 0.756 |
+
+Returning within 90 days after purchase *k* means the gap to purchase *k* + 1 was at most 90 days, and the gap features
+summarise exactly that. With the four features added to the saved pipelines (same folds): `xgboost_tuned` F1 0.7515
+-> 0.7518 (p 0.96), `lightgbm_tuned` RMSE 1,935 -> 1,945 EUR (p 0.72), and feature selection keeps none of them in every
+fold. They are not added.
 
 **Regression target and loss** (25 Nov 2026). Spend is right-skewed (median 959 vs mean 1,838 EUR) and higher in the
 hold-out (mean 2,206). A few large spenders dominate RMSE: the top 1% of rows carry 26% of the squared deviation in
