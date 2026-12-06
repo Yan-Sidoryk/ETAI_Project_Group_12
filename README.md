@@ -284,6 +284,28 @@ with `compare` (best of 40 trials is slightly optimistic):
   not significantly different (p 0.69). Regression saves `lightgbm_tuned`, chosen on CV (its hold-out is mixed
   against random forest: RMSE 2,528 vs 2,501, MAE 1,273 vs 1,298).
 
+**Other model families and voting** (6 Dec 2026, classification). Soft voting gains only when members make
+different mistakes, and the two current members are both tree models. Non-tree models (one-hot encoding; SVM, kNN and
+MLP plugged into the same pipeline, so selection and folds are identical) were scored on the development folds, each
+alone and averaged with `xgboost_tuned` (the average of fold probabilities is exactly soft voting). Error correlation:
+Pearson r of the residuals (y − p) with those of `xgboost_tuned` on the pooled validation rows. Votes: equal weights
+(1:1) and XGBoost weighted 2 (2:1), each at its own best CV threshold; p: corrected paired t-test against
+`xgboost_tuned` alone (F1 0.752).
+
+| Model | Family | F1 alone | Error corr. with XGBoost | Vote 1:1 F1 (p) | Vote 2:1 F1 (p) |
+|---|---|---|---|---|---|
+| MLP (64-32) | neural network | 0.733 | 0.943 | 0.752 (0.97) | 0.753 (0.88) |
+| SVM (RBF) | kernel | 0.737 | 0.947 | 0.750 (0.73) | 0.753 (0.93) |
+| logistic regression | linear | 0.735 | 0.949 | 0.748 (0.45) | 0.752 (0.95) |
+| kNN (k = 50, distance-weighted) | distance | 0.742 | 0.958 | 0.752 (0.98) | 0.753 (0.98) |
+| CatBoost | tree | 0.744 | 0.963 | 0.749 (0.66) | 0.752 (0.97) |
+| random forest | tree | 0.753 | 0.988 | 0.755 (0.78) | 0.754 (0.77) |
+
+The non-tree models do err differently (r 0.94-0.95 against 0.99 for the random forest), but not enough to make up
+for being about 0.015 F1 weaker, so every vote stays within 0.003 of XGBoost alone and none is significant; ROC-AUC
+moves from 0.780 to at most 0.785. Seven models of four families reach 0.733-0.753 F1 and make nearly the same
+mistakes, so the limit is the information in the features, not the algorithm. The classifier stays `xgboost_tuned`.
+
 **Regression target and loss** (25 Nov 2026). Spend is right-skewed (median 959 vs mean 1,838 EUR) and higher in the
 hold-out (mean 2,206). A few large spenders dominate RMSE: the top 1% of rows carry 26% of the squared deviation in
 the development rows and 40% (7 rows, up to 25,654 EUR) in the hold-out, which is why hold-out RMSE (~2,500) is far
