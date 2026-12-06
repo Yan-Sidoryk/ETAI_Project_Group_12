@@ -225,6 +225,22 @@ tuning:
 Selection helps every classifier slightly and the linear models most (ridge 2,216 → 2,006); for the regression tree
 models it is neutral, always within one fold std.
 
+**Selection re-checked on the tuned models** (6 Dec 2026). Same development folds; classification is F1 at each
+setup's own best CV threshold, p is the corrected paired t-test (as in `compare`):
+
+| Task | Model | Selected | All features | All − selected | p |
+|---|---|---|---|---|---|
+| Classification (F1) | `xgboost_tuned` (saved) | **0.7515** | 0.7495 | −0.002 | 0.81 |
+| Classification (F1) | `random_forest_tuned` | **0.7522** | 0.7499 | −0.002 | 0.57 |
+| Regression (RMSE, EUR) | `lightgbm_tuned` (saved) | **1,935** | 1,947 | +11 | 0.17 |
+| Regression (RMSE, EUR) | `random_forest_tuned` | 2,004 | **1,973** | −31 | 0.14 |
+
+No difference is significant: with tuned tree models, selection neither helps nor hurts. The kept features vary
+between folds (15-38 of 60 for classification), but the scores do not, because several groups of correlated
+features carry the same signal and the models score the same with any member of a group. Selection stays on: it
+matches or beats all features for both saved models, and it leaves fewer inputs to explain.
+The fair summary is "selection doesn't hurt, and it leaves fewer features to explain."
+
 **Preprocessing** (25 Nov 2026): `robust` scaler, `median` imputer, `constant` for missing categories; encoder
 `ordinal` for classification and `onehot` for regression. The grid (`experiment`, random forest) put all 24
 classification setups within 0.007 F1 of each other (noise), while for regression one-hot beat ordinal in every fold,
