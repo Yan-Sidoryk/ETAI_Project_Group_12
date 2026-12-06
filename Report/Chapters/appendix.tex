@@ -1,4 +1,102 @@
 \section{Supporting Material}
+\subsection{Data column descriptions}
+\label{app:column-descriptions}
+This dictionary describes the supplied raw files, before cleaning or row removal. It covers the 40 training columns (38 shared input columns and two training-only targets), all 13 customer columns, and the two submission columns. Definitions follow the project brief and the repository's \texttt{docs/column\_descriptions.md}; where the brief is not precise, descriptions reflect field names and observed values rather than a verified accounting specification.
+
+Logical types are shown below each column name. Counts may be loaded as decimal values when a CSV contains blanks. Monetary amounts are in EUR. For purchase fields, missing counts are shown as training/test; target fields occur in training only. Customer and submission missing counts use denominators of 1,143 and 986, respectively. All counts refer to the raw data.
+
+Historical fields describe activity before the current purchase. Rolling windows cover the preceding number of days; their exact boundary inclusivity and the conventions used for historical standard deviations are unspecified. Missing history can reflect insufficient previous activity, whereas zero rolling counts or spend can be valid. Categorical labels are anonymised: embedded numbers do not establish an ordering, and names do not identify real places or organisations. Customer attributes come from a single snapshot without effective-date history.
+
+\begingroup
+\small\setstretch{1.05}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{@{}p{0.32\linewidth}p{0.52\linewidth}p{0.12\linewidth}@{}}
+\caption{Raw data column dictionary.}\label{tab:column-dictionary}\\
+\toprule Column and type & Description & Missing \\ \midrule
+\endfirsthead
+\multicolumn{3}{l}{\tablename\ \thetable\ (continued)}\\
+\toprule Column and type & Description & Missing \\ \midrule
+\endhead
+\midrule\multicolumn{3}{r}{Continued on next page}\\\endfoot
+\bottomrule\endlastfoot
+\addlinespace[0.6em]
+\multicolumn{3}{@{}l}{\textbf{Identifiers and date}}\\*
+\texttt{ID}\newline {\footnotesize Integer identifier} & Unique purchase-row identifier; preserve for prediction output and submission alignment. & 0 / 0 \\
+\texttt{customer\_\allowbreak id}\newline {\footnotesize Integer identifier} & Anonymized customer identifier and join key for \texttt{clientes.csv}. Its numeric magnitude has no stated business meaning. & 0 / 0 \\
+\texttt{purchase\_\allowbreak date}\newline {\footnotesize Date} & Date of the current purchase, stored as \texttt{YYYY-MM-DD} text. Parse as a date for time-based features and validation. & 65 / 0 \\
+\addlinespace[0.6em]
+\multicolumn{3}{@{}l}{\textbf{Current purchase amounts and details}}\\*
+\texttt{Total a Pagar}\newline {\footnotesize Decimal, EUR} & Total amount payable for the current purchase. & 65 / 0 \\
+\texttt{Total Bruto}\newline {\footnotesize Decimal, EUR} & Gross purchase amount before discounts and tax. & 65 / 0 \\
+\texttt{Total Liquido}\newline {\footnotesize Decimal, EUR} & Net purchase amount after discounts, before tax. & 65 / 0 \\
+\texttt{Total Imp\_\allowbreak }\newline {\footnotesize Decimal, EUR} & Total tax amount, not a tax percentage. & 65 / 0 \\
+\texttt{Total Portes}\newline {\footnotesize Decimal, EUR} & Shipping or carriage charge. & 65 / 0 \\
+\texttt{Total Desc\_\allowbreak  Global}\newline {\footnotesize Decimal, EUR} & Overall purchase discount amount. & 65 / 0 \\
+\texttt{Total Desc\_\allowbreak  Linha}\newline {\footnotesize Decimal, EUR} & Total discount amount applied at line level. & 65 / 0 \\
+\texttt{Custo}\newline {\footnotesize Decimal, EUR} & Recorded cost associated with the current purchase. Exact cost basis is unspecified; zero values occur. & 65 / 0 \\
+\texttt{N\_\allowbreak  Detalhes}\newline {\footnotesize Integer count} & Number of detail lines in the current purchase; does not necessarily equal the number of units bought. & 65 / 0 \\
+\texttt{invoice\_\allowbreak count\_\allowbreak current\_\allowbreak purchase}\newline {\footnotesize Integer count} & Number of invoices grouped into the current purchase occasion. Observed range: 1--5 in train and 1--4 in test. & 65 / 0 \\
+\addlinespace[0.6em]
+\multicolumn{3}{@{}l}{\textbf{Current purchase categories}}\\*
+\texttt{payment\_\allowbreak type}\newline {\footnotesize Category} & Payment method or payment terms, e.g. \texttt{Maybe Tomorrow Payment 10}. Exact underlying methods are not disclosed. & 260 / 30 \\
+\texttt{salesperson}\newline {\footnotesize Category} & Sales representative associated with the purchase, e.g. \texttt{VLOOKUP Master 9}. & 259 / 30 \\
+\texttt{commercial\_\allowbreak zone}\newline {\footnotesize Category} & Sales territory associated with the purchase, e.g. \texttt{Decorative Dashboard Zone 4}. Distinct from the customer-table field \texttt{commercial\_\allowbreak region}. & 65 / 0 \\
+\texttt{transport\_\allowbreak method}\newline {\footnotesize Category} & Delivery or transport method, e.g. \texttt{Maybe Tomorrow Delivery 61}. & 261 / 30 \\
+\texttt{warehouse}\newline {\footnotesize Category} & Warehouse associated with the purchase, e.g. \texttt{Final Excel Warehouse 1}. & 260 / 30 \\
+\texttt{document\_\allowbreak series}\newline {\footnotesize Category} & Document or invoice series, e.g. \texttt{Ctrl Z Series 2}. & 65 / 0 \\
+\addlinespace[0.6em]
+\multicolumn{3}{@{}l}{\textbf{Customer history: timing and lifetime value}}\\*
+\texttt{days\_\allowbreak since\_\allowbreak previous\_\allowbreak purchase}\newline {\footnotesize Integer, days} & Time from the customer's preceding purchase to the current purchase. Undefined for a first purchase. Negative values occur and need validation. & 861 / 52 \\
+\texttt{customer\_\allowbreak tenure\_\allowbreak days}\newline {\footnotesize Integer, days} & Customer tenure at the current purchase, interpreted as elapsed days since the first recorded purchase. Zero can represent a first purchase. & 65 / 0 \\
+\texttt{prior\_\allowbreak purchase\_\allowbreak count}\newline {\footnotesize Integer count} & Number of purchases before the current purchase. Zero indicates no prior purchases in the recorded history. & 65 / 0 \\
+\texttt{prior\_\allowbreak total\_\allowbreak spend}\newline {\footnotesize Decimal, EUR} & Cumulative spending across the customer's prior purchases. & 65 / 0 \\
+\texttt{prior\_\allowbreak mean\_\allowbreak purchase\_\allowbreak value}\newline {\footnotesize Decimal, EUR} & Mean value of prior purchases. For valid records with a positive prior count, expected to equal \texttt{prior\_\allowbreak total\_\allowbreak spend / prior\_\allowbreak purchase\_\allowbreak count}. & 862 / 52 \\
+\texttt{prior\_\allowbreak std\_\allowbreak purchase\_\allowbreak value}\newline {\footnotesize Decimal, EUR} & Standard deviation of prior purchase values. Can be undefined when history is insufficient; the standard-deviation convention is unspecified. & 1,113 / 46 \\
+\texttt{prior\_\allowbreak min\_\allowbreak purchase\_\allowbreak value}\newline {\footnotesize Decimal, EUR} & Smallest prior purchase value. Undefined when there are no prior purchases. & 668 / 22 \\
+\texttt{prior\_\allowbreak max\_\allowbreak purchase\_\allowbreak value}\newline {\footnotesize Decimal, EUR} & Largest prior purchase value. Undefined when there are no prior purchases. & 668 / 22 \\
+\texttt{prior\_\allowbreak mean\_\allowbreak gap\_\allowbreak days}\newline {\footnotesize Decimal, days} & Mean interval between prior purchases. Requires at least two prior purchases. Negative values occur and need validation. & 1,308 / 76 \\
+\texttt{prior\_\allowbreak std\_\allowbreak gap\_\allowbreak days}\newline {\footnotesize Decimal, days} & Standard deviation of intervals between prior purchases. Can be undefined when there are too few intervals; the standard-deviation convention is unspecified. & 1,478 / 69 \\
+\addlinespace[0.6em]
+\multicolumn{3}{@{}l}{\textbf{Customer history: rolling windows}}\\*
+\texttt{purchase\_\allowbreak count\_\allowbreak 30d}\newline {\footnotesize Integer count} & Number of prior purchases in the preceding 30 days. & 65 / 0 \\
+\texttt{spend\_\allowbreak 30d}\newline {\footnotesize Decimal, EUR} & Spending on prior purchases in the preceding 30 days. & 65 / 0 \\
+\texttt{purchase\_\allowbreak count\_\allowbreak 90d}\newline {\footnotesize Integer count} & Number of prior purchases in the preceding 90 days. & 65 / 0 \\
+\texttt{spend\_\allowbreak 90d}\newline {\footnotesize Decimal, EUR} & Spending on prior purchases in the preceding 90 days. Historical input, distinct from the future target \texttt{spend\_\allowbreak next\_\allowbreak 90d}. & 65 / 0 \\
+\texttt{purchase\_\allowbreak count\_\allowbreak 180d}\newline {\footnotesize Integer count} & Number of prior purchases in the preceding 180 days. & 65 / 0 \\
+\texttt{spend\_\allowbreak 180d}\newline {\footnotesize Decimal, EUR} & Spending on prior purchases in the preceding 180 days. & 65 / 0 \\
+\texttt{purchase\_\allowbreak count\_\allowbreak 365d}\newline {\footnotesize Integer count} & Number of prior purchases in the preceding 365 days. & 65 / 0 \\
+\texttt{spend\_\allowbreak 365d}\newline {\footnotesize Decimal, EUR} & Spending on prior purchases in the preceding 365 days. Contains missing, negative and extreme values requiring validation. & 260 / 30 \\
+\addlinespace[0.6em]
+\multicolumn{3}{@{}l}{\textbf{Additional numeric input}}\\*
+\texttt{random\_\allowbreak noise}\newline {\footnotesize Decimal, unitless} & Extra numeric field with no specified business meaning. The brief asks the team to assess whether it carries predictive information. & 65 / 0 \\
+\addlinespace[0.6em]
+\multicolumn{3}{@{}l}{\textbf{Targets (train only)}}\\*
+\texttt{repeat\_\allowbreak purchase\_\allowbreak 90d}\newline {\footnotesize Binary integer} & Classification target: \texttt{1} means the customer buys again within the next 90 days; \texttt{0} means they do not. & 0 \\
+\texttt{spend\_\allowbreak next\_\allowbreak 90d}\newline {\footnotesize Decimal, EUR} & Regression target: total spending on later purchases within the next 90 days, excluding the current purchase. & 3,109 \\
+\addlinespace[0.6em]
+\multicolumn{3}{@{}l}{\textbf{Customer attributes (clientes.csv)}}\\*
+\texttt{customer\_\allowbreak id}\newline {\footnotesize Integer identifier} & Unique anonymized customer identifier; joins to both purchase files. & 0 \\
+\texttt{country\_\allowbreak or\_\allowbreak region}\newline {\footnotesize Category} & Customer country or region, e.g. \texttt{Country CT11: Land of The Final Version}. & 0 \\
+\texttt{commercial\_\allowbreak region}\newline {\footnotesize Category} & Customer commercial region, e.g. \texttt{Region RG37: We Will See Later}. Distinct from purchase-level \texttt{commercial\_\allowbreak zone}. & 114 \\
+\texttt{island}\newline {\footnotesize Category} & Customer island label, where recorded. A blank does not establish whether the customer lives on the mainland. & 578 \\
+\texttt{municipality}\newline {\footnotesize Category} & Customer municipality label. & 159 \\
+\texttt{city}\newline {\footnotesize Category} & Customer city label. & 546 \\
+\texttt{postal\_\allowbreak area}\newline {\footnotesize Category} & Customer postal-area label. & 71 \\
+\texttt{postal\_\allowbreak code}\newline {\footnotesize Category / text} & Anonymized postal-code label, e.g. \texttt{Postal code PC828: \#REF! Delivery Route}. Treat as text, not a numeric postal code or spreadsheet formula. & 170 \\
+\texttt{street}\newline {\footnotesize Category / text} & Anonymized street label. & 598 \\
+\texttt{address}\newline {\footnotesize Category / text} & Anonymized address label; 1,120 distinct nonmissing values, so it is almost customer-specific. & 6 \\
+\texttt{customer\_\allowbreak type}\newline {\footnotesize Unknown category} & Intended customer-type field; all values are blank, so neither its categories nor intended coding can be determined. Some readers infer a floating-point type solely because it is empty. & 1,143 \\
+\texttt{company\_\allowbreak name}\newline {\footnotesize Category / text} & Anonymized company name; 1,141 distinct values, so it is almost customer-specific. & 0 \\
+\texttt{customer\_\allowbreak since\_\allowbreak year}\newline {\footnotesize Integer year} & Year the customer relationship began, as indicated by the field name. Observed values span 2015--2026; the brief does not specify whether this means registration or first purchase. & 0 \\
+\addlinespace[0.6em]
+\multicolumn{3}{@{}l}{\textbf{Submission fields (sample\_submission.csv)}}\\*
+\texttt{ID}\newline {\footnotesize Integer identifier} & Test purchase-row identifier. The supplied template matches test IDs in the same order. & 0 \\
+\texttt{repeat\_\allowbreak purchase\_\allowbreak 90d}\newline {\footnotesize Binary integer} & Example baseline prediction to replace with the model's predicted class (\texttt{0} or \texttt{1}). These values are not ground-truth test labels. & 0 \\
+\end{longtable}
+\endgroup
+The submission values are example predictions, not observed test outcomes. Both targets are excluded from model inputs; regression predictions are written to a separate output file. Cleaning decisions and the distinction between absent and zero spend are described in the main data section.
+
 \subsection{Full experiment and tuning results}
 \placeholder{Reference or include complete comparison tables, preprocessing grids, Optuna search ranges and trial summaries. Keep the main report focused on decisions.}
 \subsection{Feature definitions and cleaning rules}

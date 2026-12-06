@@ -1,26 +1,95 @@
 \clearpage
 \section{Data Understanding and Preparation}
 \subsection{Data sources and observation unit}
-\placeholder{Describe train.csv, test.csv, clientes.csv and sample\_submission.csv. Add verified row counts, date coverage, customer overlap and the customer-table join key. Clarify that multiple purchases can belong to one customer.}
+The supplied data comprises of firstly, purchase data which has been divided into a labelled training set and a unlabelled test purchases, and secondly, a customer table inluding information about clients. In the purchase data, each row represents a purchase occasion rather than an individual customer or invoice. Several invoices may be grouped into one occasion, and a single customer can appear in several rows having made more than one purchase. 
+
+The purchase identifier, \texttt{ID}, is unique within each purchase file; \texttt{customer\_id} is also found in each purchase row and can, therfore, be used to link purchases to customer attributes. A complete column dictionary, including logical types, units and raw missing-value counts, is provided in Appendix~\ref{app:column-descriptions}.
+
 \begin{table}[htbp]
 \centering\small
-\begin{tabularx}{\linewidth}{lXX}
+\begin{tabularx}{\linewidth}{lrrX}
 \toprule
-Source & Role & Key checks \\
+Source & Rows & Columns & Coverage and role \\
 \midrule
-Training purchases & Labelled model development & \resultplaceholder \\
-Test purchases & Batch inference & \resultplaceholder \\
-Customer table & Customer attributes & \resultplaceholder \\
-Submission template & Required output format & \resultplaceholder \\
+\texttt{train.csv} & 6,534 & 40 & 610 customers; 11 July 2015--15 February 2025; includes both targets. \\
+\texttt{test.csv} & 986 & 38 & 206 customers; 24 May 2025--6 October 2026; excludes both targets. \\
+\texttt{clientes.csv} & 1,143 & 13 & One record per customer; attributes joined using \texttt{customer\_id}. \\
 \bottomrule
 \end{tabularx}
-\caption{Data inventory to complete using the final dataset.}
+\caption{Inventory of the supplied raw data.}
+\label{tab:data-inventory}
 \end{table}
+
+The test period follows the training period with a gap of more than 90 days. This gap is significant because both targets, \texttt{repeat\_purchase\_90d} and \texttt{spend\_next\_90d}, describe outcomes up to 90 days following a purchase. To ensure that the training purchases’ outcome windows closes before the test period begins this gap is necessary. Of the 206 that occur in the test test, 184 also occur in training, accounting for 932 of the 986 test purchases. This overlap does not in and of itself constitute a source of data leakage: each observation is a separate purchase occasion that uses thecustomer’s earlier purchasing behaviour to predict their later behaviour. Leakage would arise if predictors used information unavailable at the time of prediction. The remaining 22 customers account for 54 purchases, signifying that the test set includes some new customers.
+
 \subsection{Target exploration}
-\placeholder{Summarise return prevalence, missing spend labels, spend skew and extreme values. Explain which rows are eligible for regression and how genuinely missing spend differs from zero spend. Insert target-distribution figures here.}
-\subsection{Data-quality audit and cleaning}
-\placeholder{Describe missingness, placeholder codes, invalid ranges, known sign errors, duplicates and consistency checks. Separate detected problems from repaired ones. Explain the order of diagnosis.yaml rules and report before/after counts.}
+The classification target, \texttt{repeat\_purchase\_90d}, indicates whether another purchase will occur within the next 90 days. In the training set, there are 
+
+In the raw training file, 3,654 purchases have a positive label and 2,880 have a negative label, giving a return prevalence of 55.9\%. The regression target, \texttt{spend\_next\_90d}, records expenditure on subsequent purchases within that window, excluding the current purchase.
+
+All 2,880 non-returners have a missing spend label, as do 229 returners. A missing label therefore cannot generally be replaced with zero: for a non-returner, no subsequent purchase occurs within the window, whereas a returner with a missing label has an unobserved expenditure amount. Regression uses the 3,425 observed spend labels, all of which belong to returners and are positive.
+
+Observed expenditure is right-skewed: its mean is EUR~1,921.53 and its median is EUR~985.74, with an interquartile range of EUR~318.48--2,464.56. Values range from EUR~1.27 to EUR~25,654.33. These large observed expenditures are retained rather than removed solely because they are extreme. Their influence on squared-error metrics is considered when interpreting regression results.
+
+Before preparation, training excludes 65 rows for which every non-identifier, non-target purchase field is missing. This leaves 6,469 usable purchases: 3,621 returners and 2,848 non-returners, with a return prevalence of 56.0\%. Among these returners, 196 have missing spend labels; the regression sample remains 3,425 rows. No test rows are removed, because every supplied test purchase requires a prediction.
+\begin{table}[htbp]
+\centering
+\caption{Training sample composition and observed 90-day expenditure.}
+\label{tab:training-summary}
+\begin{tabular}{lr}
+\hline
+\textbf{Measure} & \textbf{Value} \\
+\hline
+\multicolumn{2}{l}{\textbf{Raw training data}} \\
+Total purchases & 6,534 \\
+Returners & 3,654 \\
+Non-returners & 2,880 \\
+Return prevalence & 55.9\% \\
+Returners with missing expenditure & 229 \\
+Non-returners with missing expenditure & 2,880 \\
+\hline
+\multicolumn{2}{l}{\textbf{Usable training data}} \\
+Rows excluded for missing purchase fields & 65 \\
+Remaining purchases & 6,469 \\
+Returners & 3,621 \\
+Non-returners & 2,848 \\
+Return prevalence & 56.0\% \\
+Returners with missing expenditure & 196 \\
+\hline
+\multicolumn{2}{l}{\textbf{Observed expenditure (regression sample)}} \\
+Observations, all positive and from returners & 3,425 \\
+Mean (EUR) & 1,921.53 \\
+Median (EUR) & 985.74 \\
+First quartile (EUR) & 318.48 \\
+Third quartile (EUR) & 2,464.56 \\
+Minimum (EUR) & 1.27 \\
+Maximum (EUR) & 25,654.33 \\
+\hline
+\end{tabular}
+
+\medskip
+\begin{minipage}{0.95\linewidth}
+\footnotesize
+\textit{Notes:} Return denotes a subsequent purchase within 90 days.
+Expenditure excludes the current purchase. Missing expenditure labels
+were not replaced with zero. The regression sample was unchanged by
+the row exclusions, and extreme observed expenditures were retained.
+No test rows were removed.
+\end{minipage}
+\end{table}
+
+WRITTEN BY AI: The consistency rules use tolerances of EUR~0.01 for the monetary comparisons listed in Table~\ref{tab:data-quality}. Other checks, including the ordering of rolling counts and spend, minimum versus maximum historical value, and consistency of invoice totals, are diagnostic only unless an explicit repair is configured. No additional violations were detected by these checks. A zero violation count establishes agreement with the configured rules, rather than proving that every recorded value is correct. Missing values remaining after cleaning are handled by the model pipeline.
+
 \subsection{Customer join and engineered features}
-\placeholder{Document the actual preparation order and join validation. Group engineered features into recency/frequency, spending trends, customer stage and basket characteristics. State zero-denominator handling and purchase-time availability.}
+WRITTEN BY AI: Preparation first cleans purchase fields, then performs a left join on \texttt{customer\_id}, and finally derives features. Only \texttt{country\_or\_region}, \texttt{commercial\_region} and \texttt{customer\_since\_year} are taken from the customer table. Of its 1,143 records, 114 lack a commercial region; the other two selected attributes are complete. More detailed address and company fields are excluded because they are often missing or nearly unique per customer.
+
+WRITTEN BY AI: The supplied customer key is unique and all purchase keys match, so the join preserves the number of purchases. The implementation does not enforce a many-to-one join constraint; uniqueness therefore remains a requirement to check if the customer source is replaced.
+
+WRITTEN BY AI:Eleven features are derived from information within each purchase row. Customer stage and seasonality are represented by a first-purchase indicator and purchase month. Recency and frequency are expressed through days since the previous purchase relative to the historical mean interval, and prior purchase count relative to customer tenure. Spending and activity trends compare four times the last 90-day spend with 365-day spend, and the 90-day purchase count with the 365-day count. Current purchase value is also compared with historical mean purchase value. Basket characteristics comprise margin relative to net value, total discounts relative to gross value, net value per detail line, and shipping charges relative to net value. Ratios with zero or missing denominators are left missing for subsequent imputation.
+
 \subsection{Leakage controls}
-\placeholder{Explain exclusion of identifiers and both targets, independent preparation of test rows and fold-specific learned transformations. Check the availability of joined customer attributes at prediction time.}
+WRITTEN BY AI:Both targets and both identifiers are excluded from model inputs. The purchase date determines chronological assessment splits and supplies the calendar month, but is not itself passed to the estimator. Historical inputs refer to activity before the current purchase; future spend is never used to predict return behaviour.
+
+WRITTEN BY AI:Cleaning and feature derivation operate row by row and learn no population statistics. A test purchase therefore receives the same prepared features whether processed alone or in a batch. Imputation, encoding, scaling and feature selection are fitted within each training fold. Temporal assessment also applies a 90-day gap so that training outcome windows close before the next assessment period begins.
+
+WRITTEN BY AI:Customer attributes are taken from a single supplied snapshot without effective-date history. Their availability at each historical purchase cannot be independently established from these files. The analysis assumes that the selected attributes are available at prediction time; an operational system should retain dated customer records to verify this assumption, particularly for geographic attributes that may change.
