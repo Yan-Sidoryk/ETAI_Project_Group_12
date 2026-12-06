@@ -28,7 +28,8 @@ data/           raw input CSVs (train, test, clientes, sample_submission)
 docs/           project brief (PDF + guidelines.md) and column descriptions
 notebooks/      01 data audit (exploration and cleaning rationale), 02 feature selection (method walkthrough),
                 03 customer history of outcomes (tested, not adopted), 04 other model families and voting,
-                05 spend range (open-ended objective, with the business charts), 06 outlier removal (tested, not adopted)
+                05 spend range (open-ended objective, with the business charts), 06 outlier removal (tested, not adopted),
+                07 regression limits (overfitting check, top spenders, attempts that did not help)
 models/         saved models (generated, git-ignored)
 outputs/        submissions, predictions, run reports (generated; the files the README cites are committed)
 ```
@@ -392,6 +393,56 @@ spenders (at 5%: lower median spend, 645 vs 970 EUR, and 4.5% of the squared dev
 fewer examples of the unusual purchases the model must still predict. `method: none` stays. Per-fold scores and the
 check of the flagged rows: [notebook 06](notebooks/06_outliers.ipynb); summary table: `outputs/outliers_cv.csv`.
 
+**Regression limits** (6 Dec 2026, [notebook 07](notebooks/07_regression_limits.ipynb)). `train` reports a
+train-validation gap of +775 EUR RMSE for `lightgbm_tuned`, and hold-out RMSE (2,540) is far above CV (1,935). Is it
+overfitting, and can the model get better? Same development folds; every validation row predicted.
+
+Complexity sweep (CV, EUR):
+
+| Model | Train RMSE | CV RMSE | Gap |
+|---|---|---|---|
+| floor (training mean) | 1,935 | 2,472 | +537 |
+| ridge | 1,530 | 2,117 | +588 |
+| LightGBM, 4 leaves, min 100 rows | 1,432 | 1,947 | +515 |
+| LightGBM, strong regularisation | 1,364 | 1,958 | +594 |
+| LightGBM, 100 trees | 1,452 | 2,005 | +552 |
+| **`lightgbm_tuned` (saved)** | 1,161 | **1,935** | +775 |
+| LightGBM, 1,000 trees | 856 | 1,970 | +1,114 |
+| LightGBM, 63 leaves, min 10 rows | 487 | 2,000 | +1,513 |
+
+- **Not overfitting in the usual sense.** The floor learns nothing and still has a +537 gap: later validation blocks
+  have more spread-out spend than their training rows. CV RMSE is U-shaped and the tuned model is at its bottom, so
+  more regularisation makes it worse.
+- **The hold-out jump is the data.** Hold-out spend is larger (mean 2,206 vs 1,838 EUR; 99th percentile 17,939 vs
+  11,228; maximum 25,654, above every development row), and the floor jumps by the same ratio (x1.33 vs x1.31).
+- **The error is the top spenders.** On the out-of-fold predictions, the top 5% (110 rows, >= 6,836 EUR) carry 51%
+  of the squared error and are predicted at 3,968 EUR against 9,611 real; without them RMSE is 1,398.
+
+Attempts to improve (CV RMSE; p: corrected paired t-test against the saved model; top 5% bias: mean prediction −
+real spend on each fold's top 5% of validation spenders):
+
+| Variant | CV RMSE | vs saved | Folds better | p | Top 5% bias |
+|---|---|---|---|---|---|
+| **saved** | **1,935** | | | | −5,789 |
+| drop top 1% of training spenders | 1,996 | +61 | 1/5 | 0.43 | −6,231 |
+| drop top 5% | 2,154 | +218 | 0/5 | 0.02 | −6,988 |
+| cap training spend at 99th percentile | 1,955 | +20 | 2/5 | 0.60 | −5,935 |
+| cap at 95th percentile | 2,032 | +97 | 0/5 | 0.21 | −6,403 |
+| separate model for top 10%, soft (gate ROC-AUC 0.85) | 2,011 | +76 | 1/5 | 0.21 | −6,233 |
+| separate model for top 10%, hard switch | 2,196 | +260 | 0/5 | 0.05 | −6,710 |
+| separate model for top 5%, soft (gate ROC-AUC 0.82) | 2,042 | +107 | 1/5 | 0.15 | −6,381 |
+| recency weights, half-life 1 / 2 / 4 years | 1,977 / 1,958 / 1,958 | +42 / +22 / +23 | 0-1/5 | >= 0.18 | about −5,900 |
+| mean of LightGBM + random forest | 1,955 | +20 | 2/5 | 0.50 | |
+| mean of LightGBM + CatBoost / all three | 1,977 / 1,979 | +42 / +44 | 0-1/5 | >= 0.15 | |
+
+Nothing beats the saved model. Dropping or capping the top spenders deepens their under-prediction (RMSE is minimised
+by the mean, which includes them, and validation still contains them). The separate model's gate finds *who* is a top
+spender (ROC-AUC 0.85), but about 250 rows cannot teach *how much*, and a wrong hard switch costs thousands of EUR.
+Recency weights do not fix the drift: trees cannot predict above the spends they have seen. Averaging adds models
+that make the same errors. With the earlier tests (losses, outlier removal, tuning, selection, the preprocessing grid,
+customer history), the limit is the information in the features, not the model; `lightgbm_tuned` stays. For the
+business, the predictable part (who could spend a lot) is served by the spend range's upper bound (notebook 05).
+
 **Explainability** (25 Nov 2026, `src/explain.py`, SHAP TreeExplainer on the saved models). Rows pass through the saved
 pipeline's own selection and preprocessing; one-hot levels and missing flags are summed back into their raw feature,
 and base value + contributions equals each prediction exactly (checked in the tests). XGBoost's trees output
@@ -484,13 +535,13 @@ most valuable effort is keeping the frequent, high-spending customers who alread
 
 1. **Report:** metric choice and interpretation (why F1, why a threshold below 0.5, what precision and recall mean
    for incentive spending); business meaning of the spend range and the action map (notebook 05); the negative results
-   (selection, voting, model families, customer history, preprocessing grid) as one finding: about 0.75 F1 is what
-   the information supports. Peer-reviewed sources only.
+   (selection, voting, model families, customer history, preprocessing grid, regression limits in notebook 07) as one
+   finding: about 0.75 F1 and 1,935 EUR RMSE are what the information supports. Peer-reviewed sources only.
 2. **Kaggle:** submit the current `outputs/submission.csv` (tuned XGBoost at 0.43, not scored yet).
 3. **Before delivery** (target 15 Dec for the full early-delivery bonus): final `train` for both tasks, `predict`,
-   re-run notebooks 03-06, then a clean clone running every command of this README in order (`uv sync`, tests,
+   re-run notebooks 03-07, then a clean clone running every command of this README in order (`uv sync`, tests,
    `train`, `predict`, `client`, `explain`, notebooks), build `Group12_ETAI_2627.zip`, commit and push.
-4. **Defense:** every member can explain every file, including `src/evaluate.py` and notebooks 03-06.
+4. **Defense:** every member can explain every file, including `src/evaluate.py` and notebooks 03-07.
 
 ### Known issues
 
