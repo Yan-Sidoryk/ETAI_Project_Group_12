@@ -127,7 +127,7 @@ raw rows ──> clean (diagnosis.yaml) ──> join clientes.csv ──> add_fe
   block. Test purchases are all later than training, so shuffled folds would leak the future.
 - **Saved model:** refitted on all usable training rows (hold-out included) after assessment.
 - **Classification:** selected on F1, the Kaggle metric, at each model's best threshold; the saved model predicts
-  "returns" when the probability is at least `classification.threshold` (0.41).
+  "returns" when the probability is at least `classification.threshold` (0.43).
 - **Regression:** trained only on returners with an observed spend (3,425 rows; 229 returners have none, so a
   missing spend is not zero).
 - **Coherence:** spend is predicted only where the classifier says "returns"; the regression file holds exactly
@@ -174,7 +174,7 @@ with `summary.csv` (ranked: F1 highest first, RMSE lowest first; failed candidat
 and `folds.csv`; `outputs/preprocessing_<task>_summary.csv` always holds the latest run. Copy the chosen settings into
 `config.yaml`, then `train`.
 
-### Status (25 Nov 2026)
+### Status (6 Dec 2026)
 
 Done: cleaning, engineered features, gapped splits, 6 algorithms per task plus soft voting, per-fold feature
 selection, preprocessing grid, threshold choice, statistical model comparison, Optuna tuning, regression loss
@@ -182,10 +182,15 @@ comparison, SHAP explanations, all seven commands, integration tests, reproducib
 
 | Task | Model | CV (5 folds) | Floor | Hold-out |
 |---|---|---|---|---|
-| Classification (F1) | random forest (300 trees, `min_samples_leaf` 5), threshold 0.41 | 0.752 ± 0.017 | 0.712 | 0.791 (floor 0.753), ROC-AUC 0.808 |
-| Regression (RMSE, EUR) | LightGBM (tuned, `lightgbm_tuned`) | 1,955 ± 178 | 2,472 | 2,528 (floor 3,289), MAE 1,273, R² 0.40 |
+| Classification (F1) | XGBoost (tuned, `xgboost_tuned`), threshold 0.43 | 0.752 ± 0.017 | 0.712 | 0.787 (floor 0.753), ROC-AUC 0.811 |
+| Regression (RMSE, EUR) | LightGBM (tuned, `lightgbm_tuned`) | 1,935 ± 182 | 2,472 | 2,540 (floor 3,289), MAE 1,258, R² 0.40 |
 
-Kaggle (public leaderboard): 0.809 at threshold 0.5, 0.799 at 0.41.
+Figures from the 6 Dec 2026 runs (`outputs/run_20261206_111017.txt` classification,
+`outputs/run_20261206_120153.txt` regression, `outputs/runs.csv`). Until 6 Dec the classifier was the untuned
+random forest (300 trees, `min_samples_leaf` 5) at threshold 0.41: CV 0.751, hold-out 0.788, ROC-AUC 0.805, but a
+train-validation gap of 0.134 against 0.018 for tuned XGBoost. Kaggle (public leaderboard), earlier submissions:
+random forest 0.809 at threshold 0.5 and 0.799 at 0.41; tuned random forest 0.803, tuned XGBoost 0.809, soft voting
+0.808. The current submission (tuned XGBoost at 0.43) is not scored yet.
 
 **Engineered features** (19 Nov 2026, `add_features()`): recency (`overdue_ratio`, `purchase_rate`), trend
 (`spend_trend_90d`, `count_trend_90d`), `value_vs_usual`, `margin_rate`, `discount_rate`, `value_per_line`,
@@ -254,6 +259,10 @@ lower in every fold (pooled 0.743 vs 0.752; hold-out 0.771 vs 0.791). The return
 hold-out ~60%) shows no trend. On Kaggle 0.5 scored higher (0.809 vs 0.799): a difference the size of the fold noise,
 not explained by the training data, so the threshold stays 0.41.
 
+Update (6 Dec 2026), with `xgboost_tuned` as the classifier: 0.43, its best threshold on the pooled validation rows
+(CV F1 0.752; 0.750 at 0.41). Per block: 0.45, 0.39, 0.40, 0.43, 0.44, again no drift. On the hold-out 0.41 is a
+little higher (0.795 vs 0.787), but the hold-out is never used for choices (R1), so the threshold stays the CV one.
+
 **Model selection** (25 Nov 2026): `compare` ranks classification by F1 at each model's best threshold and tests every
 model against the best with the corrected paired t-test (Nadeau & Bengio) on the same 5 folds (`p_vs_best`).
 - Classification: random forest 0.752; XGBoost 0.745 (p 0.20), CatBoost 0.742 (p 0.36) and hist gradient boosting
@@ -267,7 +276,10 @@ scored first as the score to beat. The best params are in `config.yaml` as `<nam
 with `compare` (best of 40 trials is slightly optimistic):
 - Classification: random forest gained nothing (0.752 both). XGBoost 0.745 -> 0.750 with shallow trees (`max_depth`
   2), its train-validation gap falling from 0.139 to 0.012. Soft voting of random forest and tuned XGBoost
-  (`soft_voting`): 0.749, no gain (p 0.61). Classification stays random forest.
+  (`soft_voting`): 0.749, no gain (p 0.61). Classification stayed random forest until 6 Dec 2026, when it moved to
+  `xgboost_tuned`: the same CV F1 (0.752 at each model's own threshold), a far smaller train-validation gap (0.018
+  against 0.134), the same hold-out F1 (0.787 vs 0.788 at their thresholds) with a higher ROC-AUC (0.811 vs 0.805) and the best
+  Kaggle score of the tuned models (0.809 vs 0.803 for the tuned forest).
 - Regression: LightGBM 2,002 -> 1,955 (best CV, about 10x faster than random forest), random forest 1,975 -> 1,964;
   not significantly different (p 0.69). Regression saves `lightgbm_tuned`, chosen on CV (its hold-out is mixed
   against random forest: RMSE 2,528 vs 2,501, MAE 1,273 vs 1,298).
