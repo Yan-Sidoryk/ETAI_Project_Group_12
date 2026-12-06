@@ -5,7 +5,7 @@ import numpy as np
 
 from scipy import stats
 
-from src.evaluate import best_threshold, corrected_paired_ttest
+from src.evaluate import best_threshold, corrected_paired_ttest, cross_validate_pipeline
 
 
 class CorrectedPairedTtestTest(unittest.TestCase):
@@ -39,6 +39,27 @@ class BestThresholdTest(unittest.TestCase):
         threshold, f1 = best_threshold(y, probability)
         self.assertEqual(threshold, 0.05)  # predicting "returns" for everyone beats any cut-off
         self.assertAlmostEqual(f1, 2 * 4 / (2 * 4 + 1))
+
+
+class GapSignTest(unittest.TestCase):
+    def test_overfitting_gives_a_positive_gap_for_both_tasks(self):
+        # a 1-nearest-neighbour model memorises its training rows: perfect on train, worse on validation
+        from sklearn.model_selection import KFold
+        from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
+        from sklearn.pipeline import make_pipeline
+        import pandas as pd
+
+        rng = np.random.default_rng(0)
+        X = pd.DataFrame({"x": rng.normal(size=200)})
+        noisy = X["x"] + rng.normal(size=200)
+        cv = KFold(3)
+        regression = cross_validate_pipeline(make_pipeline(KNeighborsRegressor(1)), X, noisy, cv, "regression",
+                                             {"selection_metric": "rmse", "metrics": ["rmse"]})
+        classification = cross_validate_pipeline(make_pipeline(KNeighborsClassifier(1)), X, (noisy > 0).astype(int), cv,
+                                                 "classification",
+                                                 {"selection_metric": "f1", "metrics": ["f1"], "threshold": 0.5})
+        self.assertTrue((regression["gap"] > 0).all())
+        self.assertTrue((classification["gap"] > 0).all())
 
 
 if __name__ == "__main__":

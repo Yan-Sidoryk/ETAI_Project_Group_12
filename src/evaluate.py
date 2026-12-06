@@ -104,7 +104,8 @@ def cross_validate_pipeline(pipeline, X, y, cv, task: str, task_config: dict) ->
     """
     Fits a fresh copy of `pipeline` (preprocessing included) on each fold's training rows and
     scores it on that fold's validation rows. One row per fold: every metric on the validation
-    rows, plus the train score and train-validation gap of `selection_metric`, and the kept features
+    rows, plus the train score and train-validation gap of `selection_metric` (positive = overfitting, for both
+    tasks: regression errors are flipped so a lower train RMSE gives a positive gap), and the kept features
     when the pipeline selects them. Classification also records each fold's best threshold and F1 there,
     and the fold's validation labels and probabilities (see validation_predictions).
     """
@@ -116,7 +117,9 @@ def cross_validate_pipeline(pipeline, X, y, cv, task: str, task_config: dict) ->
         train = score_model(model, X.iloc[train_idx], y.iloc[train_idx], task, task_config)[selection_metric]
         rows.append({"fold": fold, "train_rows": len(train_idx), "val_rows": len(val_idx), "train": train,
                      "validation": validation[selection_metric],
-                     "gap": train - validation[selection_metric], **validation})
+                     # positive = better on train than on validation (overfitting), for scores and errors alike
+                     "gap": (train - validation[selection_metric]) * (-1 if task == "regression" else 1),
+                     **validation})
         if "select" in model.named_steps:  # the features this fold's selection kept
             rows[-1]["kept"] = model.named_steps["select"].selected_
         if task == "classification":

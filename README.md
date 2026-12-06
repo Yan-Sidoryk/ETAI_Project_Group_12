@@ -26,9 +26,10 @@ tests/          preprocessing, experiments, evaluation, tuning and command integ
 examples/       client inputs: returning_customer.json, new_customer.json
 data/           raw input CSVs (train, test, clientes, sample_submission)
 docs/           project brief (PDF + guidelines.md) and column descriptions
-notebooks/      01 data audit (exploration and cleaning rationale), 02 feature selection (method walkthrough)
+notebooks/      01 data audit (exploration and cleaning rationale), 02 feature selection (method walkthrough),
+                03 customer history of outcomes (tested, not adopted)
 models/         saved models (generated, git-ignored)
-outputs/        submissions, predictions, run reports (generated, git-ignored)
+outputs/        submissions, predictions, run reports (generated; the files the README cites are committed)
 ```
 
 ## Setup
@@ -98,7 +99,7 @@ Runs are reproducible: the seed is `seed` in `config.yaml`, and two runs from th
 
 Integration tests (temporary models, quick settings; they never overwrite `models/` or `outputs/`):
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -v   # or: python -m pytest -q
 ```
 
 ## Project planning
@@ -127,7 +128,7 @@ raw rows ──> clean (diagnosis.yaml) ──> join clientes.csv ──> add_fe
   block. Test purchases are all later than training, so shuffled folds would leak the future.
 - **Saved model:** refitted on all usable training rows (hold-out included) after assessment.
 - **Classification:** selected on F1, the Kaggle metric, at each model's best threshold; the saved model predicts
-  "returns" when the probability is at least `classification.threshold` (0.41).
+  "returns" when the probability is at least `classification.threshold` (0.43).
 - **Regression:** trained only on returners with an observed spend (3,425 rows; 229 returners have none, so a
   missing spend is not zero).
 - **Coherence:** spend is predicted only where the classifier says "returns"; the regression file holds exactly
@@ -170,11 +171,12 @@ Every combination of the lists in `preprocessing_experiment.candidates` is cross
 folds (the current settings are always included; duplicates removed). Feature selection is fitted once per fold with
 the task's current preprocessing and shared by every candidate, so only the model's own preprocessing varies. The
 hold-out is never scored and saved models are not touched. Each run writes `outputs/preprocessing_<task>_<timestamp>/`
-with `summary.csv` (ranked: F1 highest first, RMSE lowest first; failed candidates at the bottom with their error)
+with `summary.csv` (ranked: classification by F1 at each candidate's own best threshold, `f1_at_best`, as in
+`compare`; RMSE lowest first; failed candidates at the bottom with their error)
 and `folds.csv`; `outputs/preprocessing_<task>_summary.csv` always holds the latest run. Copy the chosen settings into
 `config.yaml`, then `train`.
 
-### Status (25 Nov 2026)
+### Status (6 Dec 2026)
 
 Done: cleaning, engineered features, gapped splits, 6 algorithms per task plus soft voting, per-fold feature
 selection, preprocessing grid, threshold choice, statistical model comparison, Optuna tuning, regression loss
@@ -182,14 +184,26 @@ comparison, SHAP explanations, all seven commands, integration tests, reproducib
 
 | Task | Model | CV (5 folds) | Floor | Hold-out |
 |---|---|---|---|---|
-| Classification (F1) | random forest (300 trees, `min_samples_leaf` 5), threshold 0.41 | 0.752 ± 0.017 | 0.712 | 0.791 (floor 0.753), ROC-AUC 0.808 |
-| Regression (RMSE, EUR) | LightGBM (tuned, `lightgbm_tuned`) | 1,955 ± 178 | 2,472 | 2,528 (floor 3,289), MAE 1,273, R² 0.40 |
+| Classification (F1) | XGBoost (tuned, `xgboost_tuned`), threshold 0.43 | 0.752 ± 0.017 | 0.712 | 0.787 (floor 0.753), ROC-AUC 0.811 |
+| Regression (RMSE, EUR) | LightGBM (tuned, `lightgbm_tuned`) | 1,935 ± 182 | 2,472 | 2,540 (floor 3,289), MAE 1,258, R² 0.40 |
 
-Kaggle (public leaderboard): 0.809 at threshold 0.5, 0.799 at 0.41.
+Figures from the 6 Dec 2026 runs (`outputs/run_20261206_111017.txt` classification,
+`outputs/run_20261206_120153.txt` regression, `outputs/runs.csv`). Until 6 Dec the classifier was the untuned
+random forest (300 trees, `min_samples_leaf` 5) at threshold 0.41: CV 0.751, hold-out 0.788, ROC-AUC 0.805, but a
+train-validation gap of 0.134 against 0.018 for tuned XGBoost. Kaggle (public leaderboard), earlier submissions:
+random forest 0.809 at threshold 0.5 and 0.799 at 0.41; tuned random forest 0.803, tuned XGBoost 0.809, soft voting
+0.808. The current submission (tuned XGBoost at 0.43) is not scored yet.
 
 **Engineered features** (19 Nov 2026, `add_features()`): recency (`overdue_ratio`, `purchase_rate`), trend
 (`spend_trend_90d`, `count_trend_90d`), `value_vs_usual`, `margin_rate`, `discount_rate`, `value_per_line`,
 `shipping_rate`. A zero denominator gives a missing value.
+Added 26 Nov 2026: non-overlapping windows (`spend_30_90d`, `spend_90_180d`, `spend_180_365d` and the same three
+for `purchase_count`), because the nested rolling windows are near-copies that the collinearity step collapses, plus
+`gap_regularity`, `value_variability`, `recent_share`, `days_overdue`, `tax_rate` (definitions in
+[docs/column_descriptions.md](docs/column_descriptions.md)). All are candidates for the feature selection; every one
+except `purchase_count_30_90d` was kept in at least one task. CV on the development folds: classification
+(random forest) 0.752 -> 0.752, regression (`lightgbm_tuned`) 1,955 -> 1,932 EUR (p 0.55, within fold noise).
+`spend_180_365d` ranks in the top 4 for both tasks. The feature counts and selection figures below predate them.
 
 **Feature selection** (25 Nov 2026), per fold and per task (`feature_selection` in `config.yaml`). Choosing a drop list
 on the development rows (notebook 02, 24 Nov) was leakage, because CV then validated on rows that helped choose the
@@ -218,10 +232,48 @@ tuning:
 Selection helps every classifier slightly and the linear models most (ridge 2,216 → 2,006); for the regression tree
 models it is neutral, always within one fold std.
 
+**Selection re-checked on the tuned models** (6 Dec 2026). Same development folds; classification is F1 at each
+setup's own best CV threshold, p is the corrected paired t-test (as in `compare`):
+
+| Task | Model | Selected | All features | All − selected | p |
+|---|---|---|---|---|---|
+| Classification (F1) | `xgboost_tuned` (saved) | **0.7515** | 0.7495 | −0.002 | 0.81 |
+| Classification (F1) | `random_forest_tuned` | **0.7522** | 0.7499 | −0.002 | 0.57 |
+| Regression (RMSE, EUR) | `lightgbm_tuned` (saved) | **1,935** | 1,947 | +11 | 0.17 |
+| Regression (RMSE, EUR) | `random_forest_tuned` | 2,004 | **1,973** | −31 | 0.14 |
+
+No difference is significant: with tuned tree models, selection neither helps nor hurts. The kept features vary
+between folds (15-38 of 60 for classification), but the scores do not, because several groups of correlated
+features carry the same signal and the models score the same with any member of a group. Selection stays on: it
+matches or beats all features for both saved models, and it leaves fewer inputs to explain.
+The fair summary is "selection doesn't hurt, and it leaves fewer features to explain."
+
 **Preprocessing** (25 Nov 2026): `robust` scaler, `median` imputer, `constant` for missing categories; encoder
 `ordinal` for classification and `onehot` for regression. The grid (`experiment`, random forest) put all 24
 classification setups within 0.007 F1 of each other (noise), while for regression one-hot beat ordinal in every fold,
 by 43 EUR on average.
+
+**Preprocessing grid on the leading models** (6 Dec 2026). The same 24 combinations for the three best distinct models
+per task, with per-fold feature selection and, for classification, each setup at its own best CV threshold (144 runs,
+none failed; `experiment --models ...`). Current = the setup in `config.yaml`; p: corrected paired t-test, best
+against current.
+
+| Classification (F1) | Current | Best | Worst | Range | Best − current (p) |
+|---|---|---|---|---|---|
+| `xgboost_tuned` (saved) | **0.7519** | the current setup | 0.7506 | 0.001 | 0 |
+| `random_forest_tuned` | 0.7528 | tied with current | 0.7506 | 0.002 | 0 (0.91) |
+| `catboost` | 0.7438 | 0.7520 (one-hot, threshold 0.34) | 0.7380 | 0.014 | +0.008 (0.25) |
+
+| Regression (RMSE, EUR) | Current | Best | Worst | Range | Best − current (p) |
+|---|---|---|---|---|---|
+| `lightgbm_tuned` (saved) | **1,935** | the current setup | 1,967 | 32 | 0 |
+| `lightgbm_huber` | 2,000 | 1,997 | 2,014 | 18 | −3 (0.52) |
+| `random_forest_tuned` | 2,004 | 1,999 | 2,016 | 18 | −5 (0.71) |
+
+For both saved models the current preprocessing is already the best of the 24. Tree models barely react to it (all
+24 XGBoost setups within 0.001 F1): they ignore scaling, and imputation choices hardly move them. Only CatBoost
+gains, with one-hot encoding, and then only ties XGBoost. Nothing changes. Results:
+`outputs/preprocessing_classification_summary.csv` and `outputs/preprocessing_regression_summary.csv`.
 
 **Threshold** (25 Nov 2026): 0.41, chosen on training data only. `compare` reports each model's best threshold on the
 pooled validation rows and F1 there; `train` adds the best threshold per fold and the hold-out F1 at the configured
@@ -230,6 +282,10 @@ newest: 0.38, 0.42, 0.36, 0.42, 0.42 (no drift). Pooled F1 is within 0.003 of it
 lower in every fold (pooled 0.743 vs 0.752; hold-out 0.771 vs 0.791). The return rate per block (59, 54, 58, 55, 50%,
 hold-out ~60%) shows no trend. On Kaggle 0.5 scored higher (0.809 vs 0.799): a difference the size of the fold noise,
 not explained by the training data, so the threshold stays 0.41.
+
+Update (6 Dec 2026), with `xgboost_tuned` as the classifier: 0.43, its best threshold on the pooled validation rows
+(CV F1 0.752; 0.750 at 0.41). Per block: 0.45, 0.39, 0.40, 0.43, 0.44, again no drift. On the hold-out 0.41 is a
+little higher (0.795 vs 0.787), but the hold-out is never used for choices (R1), so the threshold stays the CV one.
 
 **Model selection** (25 Nov 2026): `compare` ranks classification by F1 at each model's best threshold and tests every
 model against the best with the corrected paired t-test (Nadeau & Bengio) on the same 5 folds (`p_vs_best`).
@@ -244,10 +300,60 @@ scored first as the score to beat. The best params are in `config.yaml` as `<nam
 with `compare` (best of 40 trials is slightly optimistic):
 - Classification: random forest gained nothing (0.752 both). XGBoost 0.745 -> 0.750 with shallow trees (`max_depth`
   2), its train-validation gap falling from 0.139 to 0.012. Soft voting of random forest and tuned XGBoost
-  (`soft_voting`): 0.749, no gain (p 0.61). Classification stays random forest.
+  (`soft_voting`): 0.749, no gain (p 0.61). Classification stayed random forest until 6 Dec 2026, when it moved to
+  `xgboost_tuned`: the same CV F1 (0.752 at each model's own threshold), a far smaller train-validation gap (0.018
+  against 0.134), the same hold-out F1 (0.787 vs 0.788 at their thresholds) with a higher ROC-AUC (0.811 vs 0.805) and the best
+  Kaggle score of the tuned models (0.809 vs 0.803 for the tuned forest).
 - Regression: LightGBM 2,002 -> 1,955 (best CV, about 10x faster than random forest), random forest 1,975 -> 1,964;
   not significantly different (p 0.69). Regression saves `lightgbm_tuned`, chosen on CV (its hold-out is mixed
   against random forest: RMSE 2,528 vs 2,501, MAE 1,273 vs 1,298).
+
+**Other model families and voting** (6 Dec 2026, classification). Soft voting gains only when members make
+different mistakes, and the two current members are both tree models. Non-tree models (one-hot encoding; SVM, kNN and
+MLP plugged into the same pipeline, so selection and folds are identical) were scored on the development folds, each
+alone and averaged with `xgboost_tuned` (the average of fold probabilities is exactly soft voting). Error correlation:
+Pearson r of the residuals (y − p) with those of `xgboost_tuned` on the pooled validation rows. Votes: equal weights
+(1:1) and XGBoost weighted 2 (2:1), each at its own best CV threshold; p: corrected paired t-test against
+`xgboost_tuned` alone (F1 0.752).
+
+| Model | Family | F1 alone | Error corr. with XGBoost | Vote 1:1 F1 (p) | Vote 2:1 F1 (p) |
+|---|---|---|---|---|---|
+| MLP (64-32) | neural network | 0.733 | 0.943 | 0.752 (0.97) | 0.753 (0.88) |
+| SVM (RBF) | kernel | 0.737 | 0.947 | 0.750 (0.73) | 0.753 (0.93) |
+| logistic regression | linear | 0.735 | 0.949 | 0.748 (0.45) | 0.752 (0.95) |
+| kNN (k = 50, distance-weighted) | distance | 0.742 | 0.958 | 0.752 (0.98) | 0.753 (0.98) |
+| CatBoost | tree | 0.744 | 0.963 | 0.749 (0.66) | 0.752 (0.97) |
+| random forest | tree | 0.753 | 0.988 | 0.755 (0.78) | 0.754 (0.77) |
+
+The non-tree models do err differently (r 0.94-0.95 against 0.99 for the random forest), but not enough to make up
+for being about 0.015 F1 weaker, so every vote stays within 0.003 of XGBoost alone and none is significant; ROC-AUC
+moves from 0.780 to at most 0.785. Seven models of four families reach 0.733-0.753 F1 and make nearly the same
+mistakes, so the limit is the information in the features, not the algorithm. The classifier stays `xgboost_tuned`.
+
+**Customer history of outcomes** (6 Dec 2026, [notebook 03](notebooks/03_customer_history.ipynb)). Brief rule 1
+lets a test row use the training data, so the same customer's past **outcomes** (did they return, how much they
+spent) could be features. To avoid leakage they are computed as of the purchase date (a row dated *d* uses the
+customer's labels from purchases dated <= *d* − 90 days, when they were known) by a step fitted on each fold's
+training rows only, so validation rows never see each other's labels, as test rows will only see the training file.
+Four features: number of known outcomes, past return rate, mean spend after earlier purchases, age of the newest known
+outcome. The notebook checks that no row's features change when its own label changes.
+
+The signal is real: 79% of validation rows have a known past outcome, and the return rate rises with the past return
+rate (29%, 46%, 64%, 82% for past rates of 0-25, 25-50, 50-75, 75-100%; ROC-AUC 0.756 alone). But it is already in
+the existing features, which are also fresher (computed up to the current purchase; the outcomes stop at least 90
+days earlier, up to about 20 months for the latest test rows):
+
+| Existing feature | Spearman with past return rate | ROC-AUC alone |
+|---|---|---|
+| `purchase_rate` | +0.89 | 0.774 |
+| `prior_mean_gap_days` | −0.89 | 0.757 |
+| `purchase_count_365d` | +0.75 | 0.774 |
+| past return rate (new) | 1 | 0.756 |
+
+Returning within 90 days after purchase *k* means the gap to purchase *k* + 1 was at most 90 days, and the gap features
+summarise exactly that. With the four features added to the saved pipelines (same folds): `xgboost_tuned` F1 0.7515
+-> 0.7518 (p 0.96), `lightgbm_tuned` RMSE 1,935 -> 1,945 EUR (p 0.72), and feature selection keeps none of them in every
+fold. They are not added.
 
 **Regression target and loss** (25 Nov 2026). Spend is right-skewed (median 959 vs mean 1,838 EUR) and higher in the
 hold-out (mean 2,206). A few large spenders dominate RMSE: the top 1% of rows carry 26% of the squared deviation in
@@ -285,7 +391,6 @@ and base value + contributions equals each prediction exactly (checked in the te
 | R3 | Scores use raw spend; delivered spend is clipped at 0 and rounded | Score the clipped values, or measure the difference |
 | R4 | The `clientes.csv` join does not check `customer_id` is unique | Merge with `validate="many_to_one"` |
 | R5 | `client` crashes on non-numeric values or bad dates; saved models are not checked against their task | Validate input with clear messages |
-| R6 | Train-validation gap is positive for F1 overfitting but negative for RMSE (LightGBM: about −790 EUR) | Report it so positive always means overfitting |
 
 ### Open questions
 
