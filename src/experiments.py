@@ -9,7 +9,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from src.evaluate import cross_validate_pipeline
+from src.evaluate import best_threshold, cross_validate_pipeline, validation_predictions
 from src.model import build_pipeline, task_preprocessing
 
 
@@ -101,6 +101,8 @@ def run_preprocessing_experiment(config, task, X, y, cv, models=None):
                            train_validation_gap=folds["gap"].mean(),
                            **{f"{key}_mean": folds[key].mean() for key in task_config["metrics"]},
                            **{f"{key}_std": folds[key].std(ddof=1) for key in task_config["metrics"]})
+                if "probability" in folds:  # classification: rank at each candidate's own threshold, as compare does
+                    row["best_threshold"], row["f1_at_best"] = best_threshold(*validation_predictions(folds))
                 fold_rows.extend({**identifiers, **fold}
                                  for fold in folds.drop(columns=["kept", "y_val", "probability"],
                                                         errors="ignore").to_dict("records"))
@@ -112,8 +114,9 @@ def run_preprocessing_experiment(config, task, X, y, cv, models=None):
             print(f"[{candidate_id}/{total}] {name}: " +
                   (f"{metric}={row['cv_mean']:.4f}" if row["status"] == "ok" else row["error"]), flush=True)
             # Checkpoint after each candidate so a long run retains completed results.
-            table = pd.DataFrame(rows).sort_values("cv_mean", ascending=metric in ("rmse", "mae"),
-                                                   na_position="last", kind="stable")
+            table = pd.DataFrame(rows)
+            rank_by = "f1_at_best" if "f1_at_best" in table else "cv_mean"
+            table = table.sort_values(rank_by, ascending=metric in ("rmse", "mae"), na_position="last", kind="stable")
             table.to_csv(directory / "summary.csv", index=False)
             table.to_csv(latest_summary, index=False)
             fold_table = pd.DataFrame(fold_rows) if fold_rows else pd.DataFrame(
@@ -125,7 +128,9 @@ def run_preprocessing_experiment(config, task, X, y, cv, models=None):
         print(f"All candidates failed. See {directory / 'summary.csv'}")
     else:
         best = successful.iloc[0]
-        print(f"Best result: {metric}={best['cv_mean']:.4f}")
+        print(f"Best result: {metric}={best['cv_mean']:.4f}" + (
+            f", F1 {best['f1_at_best']:.4f} at its best threshold {best['best_threshold']:.2f}"
+            if "f1_at_best" in best else ""))
         print(f"Best candidate: {best['candidate']} ({best['model']})")
         print("Preprocessing: " + ", ".join(f"{key}={best[key]}" for key in _COMPONENTS))
     return directory, table

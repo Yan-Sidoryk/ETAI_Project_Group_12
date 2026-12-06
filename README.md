@@ -170,7 +170,8 @@ Every combination of the lists in `preprocessing_experiment.candidates` is cross
 folds (the current settings are always included; duplicates removed). Feature selection is fitted once per fold with
 the task's current preprocessing and shared by every candidate, so only the model's own preprocessing varies. The
 hold-out is never scored and saved models are not touched. Each run writes `outputs/preprocessing_<task>_<timestamp>/`
-with `summary.csv` (ranked: F1 highest first, RMSE lowest first; failed candidates at the bottom with their error)
+with `summary.csv` (ranked: classification by F1 at each candidate's own best threshold, `f1_at_best`, as in
+`compare`; RMSE lowest first; failed candidates at the bottom with their error)
 and `folds.csv`; `outputs/preprocessing_<task>_summary.csv` always holds the latest run. Copy the chosen settings into
 `config.yaml`, then `train`.
 
@@ -250,6 +251,28 @@ The fair summary is "selection doesn't hurt, and it leaves fewer features to exp
 `ordinal` for classification and `onehot` for regression. The grid (`experiment`, random forest) put all 24
 classification setups within 0.007 F1 of each other (noise), while for regression one-hot beat ordinal in every fold,
 by 43 EUR on average.
+
+**Preprocessing grid on the leading models** (6 Dec 2026). The same 24 combinations for the three best distinct models
+per task, with per-fold feature selection and, for classification, each setup at its own best CV threshold (144 runs,
+none failed; `experiment --models ...`). Current = the setup in `config.yaml`; p: corrected paired t-test, best
+against current.
+
+| Classification (F1) | Current | Best | Worst | Range | Best − current (p) |
+|---|---|---|---|---|---|
+| `xgboost_tuned` (saved) | **0.7519** | the current setup | 0.7506 | 0.001 | 0 |
+| `random_forest_tuned` | 0.7528 | tied with current | 0.7506 | 0.002 | 0 (0.91) |
+| `catboost` | 0.7438 | 0.7520 (one-hot, threshold 0.34) | 0.7380 | 0.014 | +0.008 (0.25) |
+
+| Regression (RMSE, EUR) | Current | Best | Worst | Range | Best − current (p) |
+|---|---|---|---|---|---|
+| `lightgbm_tuned` (saved) | **1,935** | the current setup | 1,967 | 32 | 0 |
+| `lightgbm_huber` | 2,000 | 1,997 | 2,014 | 18 | −3 (0.52) |
+| `random_forest_tuned` | 2,004 | 1,999 | 2,016 | 18 | −5 (0.71) |
+
+For both saved models the current preprocessing is already the best of the 24. Tree models barely react to it (all
+24 XGBoost setups within 0.001 F1): they ignore scaling, and imputation choices hardly move them. Only CatBoost
+gains, with one-hot encoding, and then only ties XGBoost. Nothing changes. Results:
+`outputs/preprocessing_classification_summary.csv` and `outputs/preprocessing_regression_summary.csv`.
 
 **Threshold** (25 Nov 2026): 0.41, chosen on training data only. `compare` reports each model's best threshold on the
 pooled validation rows and F1 there; `train` adds the best threshold per fold and the hold-out F1 at the configured
