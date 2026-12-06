@@ -27,7 +27,8 @@ examples/       client inputs: returning_customer.json, new_customer.json
 data/           raw input CSVs (train, test, clientes, sample_submission)
 docs/           project brief (PDF + guidelines.md) and column descriptions
 notebooks/      01 data audit (exploration and cleaning rationale), 02 feature selection (method walkthrough),
-                03 customer history of outcomes (tested, not adopted)
+                03 customer history of outcomes (tested, not adopted), 04 other model families and voting,
+                05 spend range (open-ended objective, with the business charts)
 models/         saved models (generated, git-ignored)
 outputs/        submissions, predictions, run reports (generated; the files the README cites are committed)
 ```
@@ -311,7 +312,7 @@ with `compare` (best of 40 trials is slightly optimistic):
   not significantly different (p 0.69). Regression saves `lightgbm_tuned`, chosen on CV (its hold-out is mixed
   against random forest: RMSE 2,528 vs 2,501, MAE 1,273 vs 1,298).
 
-**Other model families and voting** (6 Dec 2026, classification). Soft voting gains only when members make
+**Other model families and voting** (6 Dec 2026, classification, [notebook 04](notebooks/04_model_families.ipynb)). Soft voting gains only when members make
 different mistakes, and the two current members are both tree models. Non-tree models (one-hot encoding; SVM, kNN and
 MLP plugged into the same pipeline, so selection and folds are identical) were scored on the development folds, each
 alone and averaged with `xgboost_tuned` (the average of fold probabilities is exactly soft voting). Error correlation:
@@ -378,7 +379,8 @@ and base value + contributions equals each prediction exactly (checked in the te
 - Per purchase (`client`): the five features that moved the probability (percentage points) and the spend (EUR) most
   from the average prediction, e.g. a new customer is pulled down by having no purchases in the last year.
 
-**Spend range: the open-ended objective** (6 Dec 2026, `regression.interval` in `config.yaml`). One expected spend
+**Spend range: the open-ended objective** (6 Dec 2026, `regression.interval` in `config.yaml`,
+[notebook 05](notebooks/05_spend_range.ipynb)). One expected spend
 hides how uncertain it is: spend is right-skewed and the point model's typical error is large (hold-out MAE about
 1,260 EUR). For account management, a range is more useful: "this customer will most likely spend between 540 and
 5,760 EUR" instead of "2,765 EUR". Goal: a range that holds the real spend for **80%** of returning customers, with
@@ -435,6 +437,22 @@ Hold-out, split into thirds by the predicted upper bound:
 be a large spender), not only the point estimate. `predict` writes the ranges to `outputs/spend_intervals.csv`;
 `client` prints them, e.g. "Likely range (80% of similar purchases): 540.45 to 5,761.39 EUR" for
 `examples/returning_customer.json`.
+
+**Both models together** ([notebook 05](notebooks/05_spend_range.ipynb), with the charts for this section). The
+brief's business use: customers unlikely to return get incentives, high spenders get retention / account management.
+Mapping the 986 test purchases by the classifier's probability (split at the 0.43 threshold) and the upper spend
+bound *if they return* (split at the top quarter, 5,751 EUR):
+
+| Action | Purchases | Mean probability | Median expected spend | Median upper bound |
+|---|---|---|---|---|
+| Account management (likely to return, high potential) | 246 | 0.80 | 4,041 EUR | 9,452 EUR |
+| No extra action (likely to return, lower potential) | 493 | 0.68 | 1,379 EUR | 3,859 EUR |
+| Small incentive (unlikely to return, lower potential) | 246 | 0.32 | 576 EUR | 1,695 EUR |
+| Strong incentive (unlikely to return, high potential) | 1 | 0.40 | 2,899 EUR | 5,839 EUR |
+
+Potential and loyalty go together: of the 247 purchases in the top quarter of potential, 246 are already predicted
+to return, and the customers at risk are mostly small spenders. Incentives for them should be small and cheap; the
+most valuable effort is keeping the frequent, high-spending customers who already return.
 
 ### Next steps
 
