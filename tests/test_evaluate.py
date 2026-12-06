@@ -5,7 +5,8 @@ import numpy as np
 
 from scipy import stats
 
-from src.evaluate import best_threshold, corrected_paired_ttest, cross_validate_pipeline
+from src.evaluate import (best_threshold, conformal_margins, corrected_paired_ttest, cross_validate_pipeline,
+                          interval_scores, spend_range)
 
 
 class CorrectedPairedTtestTest(unittest.TestCase):
@@ -39,6 +40,23 @@ class BestThresholdTest(unittest.TestCase):
         threshold, f1 = best_threshold(y, probability)
         self.assertEqual(threshold, 0.05)  # predicting "returns" for everyone beats any cut-off
         self.assertAlmostEqual(f1, 2 * 4 / (2 * 4 + 1))
+
+
+class SpendRangeTest(unittest.TestCase):
+    def test_conformal_margins_restore_the_target_share_on_each_side(self):
+        rng = np.random.default_rng(0)
+        y = rng.exponential(1000, 20000)
+        lower, upper = np.full_like(y, 300.0), np.full_like(y, 1200.0)  # a badly placed raw range
+        for log in (False, True):  # margins in EUR, or ratios on log(1 + EUR)
+            margins = conformal_margins(y, lower, upper, [0.1, 0.9], log)
+            scores = interval_scores(y, *spend_range(lower, upper, margins, log))
+            self.assertAlmostEqual(scores["below_lower"], 0.1, delta=0.005)
+            self.assertAlmostEqual(scores["above_upper"], 0.1, delta=0.005)
+
+    def test_crossed_and_negative_bounds_are_ordered_and_clipped(self):
+        lower, upper = spend_range(np.array([500.0, -20.0]), np.array([100.0, -5.0]))
+        np.testing.assert_array_equal(lower, [100.0, 0.0])
+        np.testing.assert_array_equal(upper, [500.0, 0.0])
 
 
 class GapSignTest(unittest.TestCase):

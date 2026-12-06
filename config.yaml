@@ -132,6 +132,16 @@ regression:
   # ordinal in every fold, by 43 EUR RMSE on average; for classification all settings were within noise.
   preprocessing: { encoder: onehot }
   metrics: [rmse, mae, r2]    # measured in EUR, on customers who really returned
+  # Spend range (open-ended objective): two LightGBM models with the quantile loss predict the lower and upper
+  # percentile of spend, so 80% of real spends should fall between them. `train --task regression` assesses and saves
+  # them with the point model; `predict` writes outputs.spend_intervals and `client` prints the range.
+  # params: lightgbm_tuned's, with objective/alpha set per quantile. log_target: fit and calibrate on log(1 + spend), so
+  # the conformal margins are ratios, not fixed EUR (6 Dec: even coverage across small and large spenders).
+  interval:
+    quantiles: [0.1, 0.9]
+    log_target: true
+    params: { n_estimators: 350, learning_rate: 0.01721, num_leaves: 25, min_child_samples: 57,
+              colsample_bytree: 0.4362, reg_lambda: 0.01076, verbose: -1 }
   selection_metric: rmse      # lower is better; must be one of metrics
   model: lightgbm_tuned       # the one that `train` saves; must be a name in models
   # log_target: true = fit on log(1 + spend) and convert predictions back to EUR. Off everywhere:
@@ -227,4 +237,5 @@ tuning:
 outputs:
   submission: outputs/submission.csv
   regression_predictions: outputs/regression_predictions.csv
+  spend_intervals: outputs/spend_intervals.csv
   scoreboard: outputs/runs.csv

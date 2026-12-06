@@ -1,4 +1,4 @@
-Run: 20261206_111017
+Run: 20261206_154758
 Task: classification
 Model: xgboost_tuned  params={'n_estimators': 565, 'learning_rate': 0.0107, 'max_depth': 2, 'min_child_weight': 19.94, 'subsample': 0.8376, 'colsample_bytree': 0.9821, 'reg_lambda': 0.01365}
 Preprocessing: {'scaler': 'robust', 'numeric_imputer': 'median', 'categorical_imputer': 'constant', 'encoder': 'ordinal', 'min_frequency': 20, 'categorical_features': ['payment_type', 'salesperson', 'commercial_zone', 'transport_method', 'warehouse', 'document_series', 'country_or_region', 'commercial_region']}

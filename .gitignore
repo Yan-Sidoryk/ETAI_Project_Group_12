@@ -14,13 +14,14 @@ outputs/*
 # delivered results (brief rule 4: only what is in the repo counts); regenerate with the README commands
 !outputs/submission.csv
 !outputs/regression_predictions.csv
+!outputs/spend_intervals.csv
 !outputs/runs.csv
 !outputs/comparison_*.csv
 !outputs/shap_*
 !outputs/preprocessing_*_summary.csv
 # reports of the two saved models (update the names after retraining)
-!outputs/run_20261206_111017.txt
-!outputs/run_20261206_120153.txt
+!outputs/run_20261206_154758.txt
+!outputs/run_20261206_154805.txt
 
 #
 planning/

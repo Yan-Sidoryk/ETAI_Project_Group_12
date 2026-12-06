@@ -18,6 +18,7 @@ import warnings
 from datetime import datetime
 
 import joblib
+import numpy as np
 import pandas as pd
 from sklearn.base import clone
 from sklearn.metrics import f1_score
@@ -25,12 +26,13 @@ from sklearn.metrics import f1_score
 from src.cleaning import drop_empty_rows
 from src.data import load_config, load_data
 from src.explain import global_importance, model_inputs, shap_values, top_factors
-from src.evaluate import (best_threshold, cross_validate_pipeline, cv_report, score_model, split_holdout,
-                          TimeCalendarSplit, corrected_paired_ttest, fold_f1_at, validation_predictions)
+from src.evaluate import (best_threshold, cross_validate_interval, cross_validate_pipeline, cv_report,
+                          interval_scores, score_model, spend_range, split_holdout, TimeCalendarSplit,
+                          corrected_paired_ttest, fold_f1_at, validation_predictions)
 from src.features import prepare, split_features_target
 from src.experiments import run_preprocessing_experiment
-from src.inference import MODEL_FILES, classify, load_model, predict_spend
-from src.model import FLOOR, build_pipeline, task_preprocessing
+from src.inference import MODEL_FILES, classify, load_model, predict_spend, predict_spend_range
+from src.model import FLOOR, build_pipeline, interval_pipelines, task_preprocessing
 from src.results import save_run, save_scores, selection_report
 from src.tuning import tune
 
@@ -217,14 +219,49 @@ def train(args):
             f"  best on all validation rows: {cv_threshold:.2f}   CV F1 {cv_f1:.3f} (vs {cv_mean:.3f} at {threshold})",
             f"  hold-out F1 at {cv_threshold:.2f}: {holdout_f1:.3f} (vs {holdout_scores['f1']:.3f} at {threshold})",
         ])
+    interval, margins = None, None
+    if task == "regression":
+        # Spend range: the lower/upper percentile models, assessed on the same folds and hold-out as the point model.
+        # Conformal margins come from the development folds only, so the hold-out check of the calibrated range is honest.
+        interval, quantiles = interval_pipelines(config), config["regression"]["interval"]["quantiles"]
+        log = config["regression"]["interval"].get("log_target", False)
+        interval_cv, margins = cross_validate_interval(interval, X_dev, y_dev, cv, quantiles, log)
+        bounds = [clone(p).fit(X_dev, y_dev).predict(X_holdout) for p in interval]
+        raw_holdout = interval_scores(y_holdout, *spend_range(*bounds))
+        calibrated_holdout = interval_scores(y_holdout, *spend_range(*bounds, margins, log))
+        calibrated_cv = interval_cv.filter(like="calibrated_").mean().rename(lambda k: k.removeprefix("calibrated_"))
+        target = quantiles[1] - quantiles[0]
+
+        def line(s):
+            return (f"inside {s['coverage']:.1%} (target {target:.0%}), below {s['below_lower']:.1%} "
+                    f"(target {quantiles[0]:.0%}), above {s['above_upper']:.1%} (target {1 - quantiles[1]:.0%}), "
+                    f"median width {s['median_width']:,.0f} EUR")
+        summary += "\n".join([
+            f"\n\nSpend range (percentiles {quantiles[0]:.0%}-{quantiles[1]:.0%}, quantile LightGBM + conformal margins)",
+            "  margins from the development folds: " + (
+                f"lower bound x{np.exp(-margins[0]):.2f}, upper bound x{np.exp(margins[1]):.2f} (on 1 + EUR)" if log else
+                f"lower bound -{margins[0]:,.0f} EUR, upper bound +{margins[1]:,.0f} EUR"),
+            "  CV inside per fold, raw:         " + "  ".join(f"{v:.1%}" for v in interval_cv["coverage"]),
+            "  CV inside per fold, calibrated:  " + "  ".join(
+                "   -  " if pd.isna(v) else f"{v:.1%}" for v in interval_cv["calibrated_coverage"]),
+            "    (fold k is calibrated with margins from folds before k only; fold 1 has none)",
+            "  CV raw:                " + line(interval_cv.mean()),
+            "  CV calibrated (2-5):   " + line(calibrated_cv),
+            "  hold-out raw:          " + line(raw_holdout),
+            "  hold-out calibrated:   " + line(calibrated_holdout),
+        ])
     print(summary)
 
     # The model that is saved learns from every training row, hold-out included.
     X_all, y_all = split_features_target(rows, config, task)
     pipeline.fit(X_all, y_all)
+    if interval:
+        interval = [p.fit(X_all, y_all) for p in interval]
     model_path = os.path.join(config["paths"]["models_dir"], MODEL_FILES[task])
     os.makedirs(config["paths"]["models_dir"], exist_ok=True)
-    joblib.dump({"pipeline": pipeline, "threshold": threshold,
+    joblib.dump({"task": task, "pipeline": pipeline, "threshold": threshold, "interval": interval,
+                 "interval_margins": margins,
+                 "interval_log": task == "regression" and config["regression"]["interval"].get("log_target", False),
                  "features": list(X_all.columns), "config": config, "run": run}, model_path)
 
     save_scores(config["outputs"]["scoreboard"], {
@@ -266,11 +303,16 @@ def predict(args):
     submission = test[["ID"]].assign(**{clf_target: decision})
     spend = predict_spend(regressor, test, clients)
     returners = submission[decision == 1].assign(**{reg_target: spend[decision == 1]})
+    # The spend range goes to its own file, so the two required files keep exactly the required columns.
+    lower, upper = predict_spend_range(regressor, test, clients)
+    low_name, high_name = (f"spend_p{round(q * 100)}" for q in regressor["config"]["regression"]["interval"]["quantiles"])
+    intervals = returners.assign(**{low_name: lower[decision == 1], high_name: upper[decision == 1]})
 
     outputs = config["outputs"]
     os.makedirs(os.path.dirname(outputs["submission"]) or ".", exist_ok=True)
     submission.to_csv(outputs["submission"], index=False)
     returners.to_csv(outputs["regression_predictions"], index=False)
+    intervals.to_csv(outputs["spend_intervals"], index=False)
     print(f"Classifier: {classifier['config']['classification']['model']} "
           f"(run {classifier['run']}, threshold {classifier['threshold']})")
     print(f"Regressor:  {regressor['config']['regression']['model']} (run {regressor['run']})")
@@ -278,6 +320,7 @@ def predict(args):
           f"({len(submission)} rows, {decision.mean():.1%} predicted to return)")
     print(f"Regression predictions: {outputs['regression_predictions']}  "
           f"({len(returners)} rows, median spend {returners[reg_target].median():,.2f} EUR)")
+    print(f"Spend ranges:           {outputs['spend_intervals']}  ({low_name} to {high_name} per predicted returner)")
 
 
 # Route 4: prediction for one purchase
@@ -316,20 +359,49 @@ def explain(args):
     print(f"\nSaved: {csv_path}\nSaved: {plot_path}")
 
 
+def read_purchase(path: str, test: pd.DataFrame) -> dict:
+    """
+    One purchase from a JSON file, checked against the test schema: an object whose fields are test.csv columns,
+    numbers where test.csv has numbers, text for categories, purchase_date as YYYY-MM-DD. Every problem is reported
+    at once as a clear message (SystemExit), never as a stack trace. Fields set to null are dropped (= missing).
+    """
+    try:
+        with open(path, encoding="utf-8") as file:
+            record = json.load(file)
+    except FileNotFoundError:
+        raise SystemExit(f"No such file: {path}")
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"{path} is not valid JSON: {error}")
+    if not isinstance(record, dict):
+        raise SystemExit('The JSON file must hold one purchase as an object: {"field": value, ...}')
+
+    unknown = sorted(set(record) - set(test.columns))
+    if unknown:
+        raise SystemExit(f"Unknown fields: {unknown}. Allowed fields: {list(test.columns)}")
+    problems = []
+    for name, value in record.items():
+        if value is None:
+            continue
+        if name == "purchase_date":
+            if not isinstance(value, str) or pd.isna(pd.to_datetime(value, format="%Y-%m-%d", errors="coerce")):
+                problems.append(f"purchase_date: expected a date as YYYY-MM-DD, got {value!r}")
+        elif pd.api.types.is_numeric_dtype(test[name]):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                problems.append(f"{name}: expected a number, got {value!r}")
+        elif not isinstance(value, str):
+            problems.append(f"{name}: expected text, got {value!r}")
+    if problems:
+        raise SystemExit("Invalid fields:\n  " + "\n  ".join(problems))
+    return {name: value for name, value in record.items() if value is not None}
+
+
 def client(args):
     """Read one purchase from JSON, predict with saved models, and print the result."""
     config = load_config()
     classifier = load_model(config, "classification")
     regressor = load_model(config, "regression")
     test, clients = load_data(config, "test")
-    with open(args.input, encoding="utf-8") as file:
-        record = json.load(file)
-
-    # Validate fields and use the test schema for names and data types.
-    unknown = sorted(set(record) - set(test.columns))
-    if unknown:
-        raise SystemExit(f"Unknown fields: {unknown}. Allowed fields: {list(test.columns)}")
-    record = {name: value for name, value in record.items() if value is not None}
+    record = read_purchase(args.input, test)
 
     # Preserve the existing policy: an omitted prior count means a first purchase.
     if "prior_purchase_count" not in record:
@@ -350,6 +422,10 @@ def client(args):
     print(f"Probability of buying again within 90 days: {probability[0]:.1%}")
     print(f"Decision: {'returns' if decision[0] else 'does not return'} ({decision[0]})")
     print(f"Expected spend in the next 90 days: {spend:,.2f} EUR")
+    if decision[0] == 1:
+        lower, upper = (bound[0] for bound in predict_spend_range(regressor, purchase, clients))
+        low_q, high_q = regressor["config"]["regression"]["interval"]["quantiles"]
+        print(f"Likely range ({high_q - low_q:.0%} of similar purchases): {lower:,.2f} to {upper:,.2f} EUR")
 
     # Why: the features that moved this purchase's predictions most, from the average prediction (SHAP).
     explained = [("classification", classifier, "probability", lambda v: f"{v * 100:+.1f} pp")]

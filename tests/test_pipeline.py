@@ -33,6 +33,7 @@ class PipelineRoutesTest(unittest.TestCase):
         cls.config["outputs"] = {
             "submission": str(Path(cls.directory.name) / "outputs/submission.csv"),
             "regression_predictions": str(Path(cls.directory.name) / "outputs/regression.csv"),
+            "spend_intervals": str(Path(cls.directory.name) / "outputs/intervals.csv"),
             "scoreboard": str(Path(cls.directory.name) / "outputs/runs.csv"),
         }
         cls.config["validation"]["n_splits"] = 2
@@ -100,6 +101,11 @@ class PipelineRoutesTest(unittest.TestCase):
         self.assertTrue((regression["spend_next_90d"] >= 0).all())
         spend = predict_spend(load_model(config, "regression"), test, clients)
         np.testing.assert_allclose(regression["spend_next_90d"], spend[selected])
+        # spend range: same rows as the regression file, lower <= upper, never negative
+        intervals = pd.read_csv(config["outputs"]["spend_intervals"])
+        self.assertEqual(list(intervals.columns), ["ID", "repeat_purchase_90d", "spend_next_90d", "spend_p10", "spend_p90"])
+        self.assertEqual(list(intervals["ID"]), list(regression["ID"]))
+        self.assertTrue((intervals["spend_p10"] >= 0).all() and (intervals["spend_p10"] <= intervals["spend_p90"]).all())
         classifier = load_model(config, "classification")
         batch_probability, _ = classify(classifier, test, clients)
         single_probability, _ = classify(classifier, test.iloc[[0]], clients)
@@ -125,6 +131,8 @@ class PipelineRoutesTest(unittest.TestCase):
             self.assertIn("Probability of buying again within 90 days:", output)
             self.assertIn("Expected spend in the next 90 days:", output)
             self.assertIn("Why this probability", output)
+            if "returns (1)" in output:
+                self.assertIn("Likely range (80% of similar purchases)", output)
 
         path = Path(self.config["paths"]["models_dir"]) / "classifier.joblib"
         original = path.read_bytes()
@@ -145,6 +153,36 @@ class PipelineRoutesTest(unittest.TestCase):
         config = copy.deepcopy(self.config)
         config["paths"]["models_dir"] = str(Path(self.directory.name) / "absent")
         with self.assertRaisesRegex(SystemExit, "train --task regression"):
+            load_model(config, "regression")
+
+    def test_client_reports_bad_input_without_a_stack_trace(self):
+        cases = {
+            "not json {": "not valid JSON",
+            json.dumps([{"prior_purchase_count": 3}]): "one purchase as an object",
+            json.dumps({"prior_purchase_count": "three", "Total a Pagar": True}): "prior_purchase_count: expected a number",
+            json.dumps({"purchase_date": "06/12/2026"}): "purchase_date: expected a date as YYYY-MM-DD",
+            json.dumps({"payment_type": 7}): "payment_type: expected text",
+        }
+        for content, message in cases.items():
+            with self.subTest(message=message):
+                path = Path(self.directory.name) / "bad.json"
+                path.write_text(content, encoding="utf-8")
+                with self.assertRaisesRegex(SystemExit, message):
+                    self.run_route(main.client, input=str(path))
+        # both problems of one file are reported together
+        path.write_text(json.dumps({"prior_purchase_count": "three", "Total a Pagar": True}), encoding="utf-8")
+        with self.assertRaisesRegex(SystemExit, "(?s)prior_purchase_count.*Total a Pagar"):
+            self.run_route(main.client, input=str(path))
+        with self.assertRaisesRegex(SystemExit, "No such file"):
+            self.run_route(main.client, input=str(Path(self.directory.name) / "absent.json"))
+
+    def test_a_model_saved_for_the_other_task_is_refused(self):
+        models = Path(self.config["paths"]["models_dir"])
+        config = copy.deepcopy(self.config)
+        config["paths"]["models_dir"] = str(Path(self.directory.name) / "swapped")
+        Path(config["paths"]["models_dir"]).mkdir(exist_ok=True)
+        (Path(config["paths"]["models_dir"]) / "regressor.joblib").write_bytes((models / "classifier.joblib").read_bytes())
+        with self.assertRaisesRegex(SystemExit, "is not a regression model"):
             load_model(config, "regression")
 
 
