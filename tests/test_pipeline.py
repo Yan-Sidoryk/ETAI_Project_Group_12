@@ -39,10 +39,11 @@ class PipelineRoutesTest(unittest.TestCase):
         cls.config["validation"]["n_splits"] = 2
         cls.config["feature_selection"].update(n_splits=2, n_repeats=1, params={"n_estimators": 3, "min_samples_leaf": 5})
         # Small stand-in models; select them explicitly so the tests do not depend on config.yaml's choice.
-        cls.config["classification"]["model"] = "random_forest"
+        # XGBoost, like the saved classifier: its trees output log-odds, which SHAP must turn into probability.
+        cls.config["classification"]["model"] = "xgboost"
         cls.config["regression"]["model"] = "catboost"
         cls.config["classification"]["models"] = {
-            "random_forest": {"params": {"n_estimators": 3, "min_samples_leaf": 5}}
+            "xgboost": {"params": {"n_estimators": 3, "max_depth": 2}}
         }
         cls.config["regression"]["models"] = {
             "catboost": {"params": {

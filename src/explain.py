@@ -10,6 +10,7 @@ import pandas as pd
 import shap
 from sklearn.ensemble import VotingClassifier
 
+from src.data import load_data
 from src.features import prepare, split_features_target
 
 
@@ -39,7 +40,17 @@ def shap_values(model: dict, X: pd.DataFrame, task: str) -> tuple:
         estimator = estimator.regressor_
     if isinstance(estimator, VotingClassifier):
         raise SystemExit("SHAP explanations support single tree models; the saved model is a voting ensemble.")
-    explainer = shap.TreeExplainer(estimator)
+    if task == "classification":
+        # Gradient-boosted trees output log-odds, so explain the probability itself, against a fixed sample of
+        # training rows: the average prediction is then a probability and the contributions are probability points.
+        train, clients = load_data(model["config"], "train")
+        background = model_inputs(model, train, clients, task)
+        if "select" in steps:
+            background = steps["select"].transform(background)
+        background = shap.sample(steps["prep"].transform(background), 100, random_state=model["config"]["seed"])
+        explainer = shap.TreeExplainer(estimator, background, model_output="probability")
+    else:
+        explainer = shap.TreeExplainer(estimator)
     values = np.asarray(explainer.shap_values(encoded))
     base = np.atleast_1d(explainer.expected_value)
     if task == "classification" and values.ndim == 3:  # (rows, features, classes): keep "returns" (class 1)

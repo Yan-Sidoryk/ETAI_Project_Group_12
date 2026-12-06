@@ -394,7 +394,9 @@ check of the flagged rows: [notebook 06](notebooks/06_outliers.ipynb); summary t
 
 **Explainability** (25 Nov 2026, `src/explain.py`, SHAP TreeExplainer on the saved models). Rows pass through the saved
 pipeline's own selection and preprocessing; one-hot levels and missing flags are summed back into their raw feature,
-and base value + contributions equals each prediction exactly (checked in the tests).
+and base value + contributions equals each prediction exactly (checked in the tests). XGBoost's trees output
+log-odds, so the classifier is explained in probability space against 100 fixed training rows (average 55.5%);
+before 6 Dec the client printed log-odds as percentage points.
 - Global (`explain`, on the 986 test purchases): classification is driven by purchase frequency and recent activity
   (`purchase_count_365d`, `purchase_rate`, `spend_365d`, all raising the probability), then margin and discounts;
   longer gaps (`days_since_previous_purchase`, `prior_std_gap_days`) and newer customers (`customer_since_year`) lower
