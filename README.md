@@ -98,7 +98,7 @@ Runs are reproducible: the seed is `seed` in `config.yaml`, and two runs from th
 
 Integration tests (temporary models, quick settings; they never overwrite `models/` or `outputs/`):
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -v   # or: python -m pytest -q
 ```
 
 ## Project planning
@@ -292,7 +292,6 @@ and base value + contributions equals each prediction exactly (checked in the te
 | R3 | Scores use raw spend; delivered spend is clipped at 0 and rounded | Score the clipped values, or measure the difference |
 | R4 | The `clientes.csv` join does not check `customer_id` is unique | Merge with `validate="many_to_one"` |
 | R5 | `client` crashes on non-numeric values or bad dates; saved models are not checked against their task | Validate input with clear messages |
-| R6 | Train-validation gap is positive for F1 overfitting but negative for RMSE (LightGBM: about −790 EUR) | Report it so positive always means overfitting |
 
 ### Open questions
 
