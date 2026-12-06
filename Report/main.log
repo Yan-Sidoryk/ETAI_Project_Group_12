@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.5.5)  3 DEC 2026 14:52
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.5.5)  6 DEC 2026 14:05
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1181,53 +1181,54 @@ LaTeX Font Info:    Font shape `OT1/ntxtlf/b/n' will be
 [3] (./Chapters/Introduction.tex
 LaTeX Font Info:    Font shape `OT1/ntxtlf/b/n' will be
 (Font)              scaled to size 14.4pt on input line 2.
-) (./Chapters/Body.tex
+LaTeX Font Info:    Trying to load font information for OT1+ntxtt on input line
+ 15.
+
+(/usr/local/texlive/2025/texmf-dist/tex/latex/newtx/ot1ntxtt.fd
+File: ot1ntxtt.fd 2012/04/20 v3.1
+)
+LaTeX Font Info:    Font shape `OT1/ntxtt/m/n' will be
+(Font)              scaled to size 12.0pt on input line 15.
+
 
 [1
 
-]
+]) (./Chapters/Body.tex
+
+[2]
 LaTeX Font Info:    Font shape `OT1/ntxtlf/m/n' will be
 (Font)              scaled to size 10.0pt on input line 17.
 ) (./Chapters/methodology.tex
 
-[2
+[3
 
 ]
 
-[3
+[4
 
 ]) (./Chapters/Results.tex
 
-[4]
+[5]
 
-[5
+[6
 
 ]) (./Chapters/Explainability.tex
 
-[6]) (./Chapters/Deployment.tex
-
-[7
-
-]
-LaTeX Font Info:    Trying to load font information for OT1+ntxtt on input line
- 7.
- (/usr/local/texlive/2025/texmf-dist/tex/latex/newtx/ot1ntxtt.fd
-File: ot1ntxtt.fd 2012/04/20 v3.1
-)
-LaTeX Font Info:    Font shape `OT1/ntxtt/m/n' will be
-(Font)              scaled to size 12.0pt on input line 7.
-)
-(./Chapters/Limitations.tex
+[7]) (./Chapters/Deployment.tex
 
 [8
 
-]) (./Chapters/Conclusion.tex
+]) (./Chapters/Limitations.tex
 
 [9
 
-])
+]) (./Chapters/Conclusion.tex
 
 [10
+
+])
+
+[11
 
 ]
 LaTeX Font Info:    Trying to load font information for OMS+ntxtt on input line
@@ -1244,11 +1245,11 @@ LaTeX Warning: Empty bibliography on input line 53.
 
 
 
-[11
+[12
 
 ] (./Chapters/appendix.tex)
 
-[12
+[13
 
 ] (./main.aux)
  ***********
@@ -1264,10 +1265,10 @@ Package logreq Info: Writing requests to 'main.run.xml'.
 
  ) 
 Here is how much of TeX's memory you used:
- 25706 strings out of 473190
- 436569 string characters out of 5715801
+ 25711 strings out of 473190
+ 436650 string characters out of 5715801
  1401020 words of memory out of 5000000
- 48514 multiletter control sequences out of 15000+600000
+ 48516 multiletter control sequences out of 15000+600000
  602951 words of font info for 119 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  101i,13n,165p,1197b,8866s stack positions out of 10000i,1000n,20000p,200000b,200000s
@@ -1276,10 +1277,10 @@ Here is how much of TeX's memory you used:
 local/texlive/2025/texmf-dist/fonts/type1/public/newtx/ztmb.pfb></usr/local/tex
 live/2025/texmf-dist/fonts/type1/public/newtx/ztmr.pfb></usr/local/texlive/2025
 /texmf-dist/fonts/type1/public/newtx/ztmri.pfb>
-Output written on main.pdf (16 pages, 153693 bytes).
+Output written on main.pdf (17 pages, 157811 bytes).
 PDF statistics:
- 396 PDF objects out of 1000 (max. 8388607)
- 364 compressed objects within 4 object streams
- 75 named destinations out of 1000 (max. 500000)
+ 402 PDF objects out of 1000 (max. 8388607)
+ 369 compressed objects within 4 object streams
+ 78 named destinations out of 1000 (max. 500000)
  433 words of extra memory for PDF output out of 10000 (max. 10000000)
 

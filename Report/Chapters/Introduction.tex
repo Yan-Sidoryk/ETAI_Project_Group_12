@@ -1,13 +1,31 @@
 \section{Introduction}
 \subsection{Business context and motivation}
-\placeholder{Everything \& Then Some, Ltd. is a wholesale distributor of a wide variety of products. Their product range includes tools
+Everything \& Then Some, Ltd. is a wholesale distributor of a wide variety of products. Their product range includes tools
 and hardware, lighting, automotive care, household goods and other specialist products. This breadth attracts a diverse customer base with differing purchasing behaviours and patterns, making it difficult to anticipate customer behaviour and predict when customers will place repeat orders.
 
-With improved systems to predict customer behaviour and expenditure, Everything \& Then Some can prioritise customer outreach, tailor account-management strategies and make more informed retention decisions. Customers who have been deemed unlikely to return, can be specifically targeted with retenion incentives,while those predicted to return with high expenditure can be priotised for personalised account support and relevant product recommendations.
+With improved systems to predict customer behaviour and expenditure, Everything \& Then Some can prioritise customer outreach, tailor account-management strategies and make more informed retention decisions. Customers who have been deemed unlikely to return, can be specifically targeted with retenion incentives, while those predicted to return with high expenditure can be priotised for personalised account support and relevant product recommendations.
 
-\subsection{Prediction tasks and decision point}
-\placeholder{Define the purchase occasion as the prediction unit. State both 90-day targets, what is known at purchase time and who will use each output. Distinguish return probability, a binary decision and spend conditional on returning.}
+\subsection{Prediction tasks}
+At the time of a purchase, information about the transaction is combined with available customer information, and the system makes two predictions:
+\begin{enumerate}
+    \item Will the customer make another purchase within the next 90 days?
+    \item If so, how much will they spend during that period?
+\end{enumerate}
+
+The classification task predicts whether the customer will make another purchase within this period (\texttt{repeat\_purchase\_90d}). The regression task estimates their total expenditure during the same period, conditional on making a repeat purchase (\texttt{spend\_next\_90d}). Information that becomes available after the purchase is excluded from the predictors.
+
+The classifier produces a probably of return, which is then expressed as a binary decison based on the selected threshold. Observations that are predicted to return are consequently passed on to the regression estimator. 
+
+The regression estimate accepts returning customers as flagged by the classifier, and deals with a different question: how much is this customer expected to spend if they return? To keep the delivered outputs coherent, the system provides a spend estimate for purchases classified as returning and reports zero otherwise.
+
+These outputs are intended to support sales and account-management teams. Return probabilities can help prioritise customer follow-up, while the binary decision provides a clear operational grouping. Conditional spend estimates can help teams assess the potential value of customers expected to return. These predictions support human decisions; they do not establish which intervention would change a customer's behaviour.
+
 \subsection{Objectives and success criteria}
-\placeholder{List the intended deliverables: reproducible training, classification and regression assessment, coherent batch outputs, a single-purchase interface and explanations. Define technical and business success without claiming unmeasured benefits.}
+The project aims to deliver a reproducible workflow that transforms the supplied purchase and customer data into predictions for both tasks. The deliverables comprise data preparation, feature selection, model training and assessment, coherent batch predictions, and a single-purchase interface. Global and individual explanations are also provided to show which features influence the models' outputs.
+
+Technical success is assessed through performance against simple baseline models using time-ordered cross-validation and a later hold-out period. Classification is assessed primarily through F1, reflecting the need to balance precision and recall. Regression is assessed primarily through root mean squared error (RMSE), with mean absolute error (MAE) providing a complementary measure of typical prediction error. Model selection and threshold selection use the development data, while the hold-out period provides a separate assessment of performance on later purchases. All learned preprocessing and feature selection are fitted within the training partitions to prevent information leakage.
+
+Successful delivery also requires that the workflow can be rerun from the supplied data, that saved models can generate consistent batch and individual predictions, and that explanations can be related to the original input features. From a business perspective, the objective is to provide interpretable information that could support retention planning and account prioritisation. Improvements in retention, revenue or staff efficiency are not measured by this project and would require evaluation in operational use.
 \subsection{Report organisation}
 \placeholder{Briefly signpost the data, methods, results, explanations, deployment and limitations sections.}
+
