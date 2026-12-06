@@ -78,18 +78,8 @@ No test rows were removed.
 \end{minipage}
 \end{table}
 
-WRITTEN BY AI: The consistency rules use tolerances of EUR~0.01 for the monetary comparisons listed in Table~\ref{tab:data-quality}. Other checks, including the ordering of rolling counts and spend, minimum versus maximum historical value, and consistency of invoice totals, are diagnostic only unless an explicit repair is configured. No additional violations were detected by these checks. A zero violation count establishes agreement with the configured rules, rather than proving that every recorded value is correct. Missing values remaining after cleaning are handled by the model pipeline.
 
 \subsection{Customer join and engineered features}
-WRITTEN BY AI: Preparation first cleans purchase fields, then performs a left join on \texttt{customer\_id}, and finally derives features. Only \texttt{country\_or\_region}, \texttt{commercial\_region} and \texttt{customer\_since\_year} are taken from the customer table. Of its 1,143 records, 114 lack a commercial region; the other two selected attributes are complete. More detailed address and company fields are excluded because they are often missing or nearly unique per customer.
 
-WRITTEN BY AI: The supplied customer key is unique and all purchase keys match, so the join preserves the number of purchases. The implementation does not enforce a many-to-one join constraint; uniqueness therefore remains a requirement to check if the customer source is replaced.
-
-WRITTEN BY AI:Eleven features are derived from information within each purchase row. Customer stage and seasonality are represented by a first-purchase indicator and purchase month. Recency and frequency are expressed through days since the previous purchase relative to the historical mean interval, and prior purchase count relative to customer tenure. Spending and activity trends compare four times the last 90-day spend with 365-day spend, and the 90-day purchase count with the 365-day count. Current purchase value is also compared with historical mean purchase value. Basket characteristics comprise margin relative to net value, total discounts relative to gross value, net value per detail line, and shipping charges relative to net value. Ratios with zero or missing denominators are left missing for subsequent imputation.
 
 \subsection{Leakage controls}
-WRITTEN BY AI:Both targets and both identifiers are excluded from model inputs. The purchase date determines chronological assessment splits and supplies the calendar month, but is not itself passed to the estimator. Historical inputs refer to activity before the current purchase; future spend is never used to predict return behaviour.
-
-WRITTEN BY AI:Cleaning and feature derivation operate row by row and learn no population statistics. A test purchase therefore receives the same prepared features whether processed alone or in a batch. Imputation, encoding, scaling and feature selection are fitted within each training fold. Temporal assessment also applies a 90-day gap so that training outcome windows close before the next assessment period begins.
-
-WRITTEN BY AI:Customer attributes are taken from a single supplied snapshot without effective-date history. Their availability at each historical purchase cannot be independently established from these files. The analysis assumes that the selected attributes are available at prediction time; an operational system should retain dated customer records to verify this assumption, particularly for geographic attributes that may change.
