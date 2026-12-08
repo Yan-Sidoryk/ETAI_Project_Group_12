@@ -1,25 +1,30 @@
 \clearpage
 \section{Methodology}
-ENTIRE SECTION WRITTEN BY AI
 \label{sec:methodology}
-The workflow treats each purchase occasion as a prediction made at that date. Classification estimates the probability of a repeat purchase within 90 days; regression estimates subsequent expenditure conditional on returning. Both tasks share the deterministic preparation described in the data section, followed by task-specific feature selection, learned preprocessing and an estimator. Assessment uses later purchases to approximate the intended deployment setting. The procedures below describe the current implementation and configuration; comparisons of predictive performance belong in the results section.
+
+Both prediction tasks share the data preparation described in the previous section, followed by task-specific feature selection, preprocessing and model training. The classification and regression models are trained independently and combined when making predictions.
+
 
 \subsection{Assessment design}
+
 \subsubsection{Temporal holdout and 90-day gap}
-Usable purchases are sorted chronologically, and the most recent 20\% of rows are reserved as a holdout. This fraction refers to purchase counts rather than elapsed calendar time. Because each target summarises the following 90 days, development purchases must occur strictly earlier than the first holdout date minus 90 days:
+
+As the test purchases occur later than the training purchases, we used chronological rather than random splits. Usable purchases were sorted by date, and the most recent 20\% of rows were reserved as a holdout. This fraction refers to purchase counts rather than elapsed calendar time. Because each target summarises the following 90 days, development purchases must occur strictly earlier than the first holdout date minus 90 days:
+
 \[
- t_{\mathrm{development}} < t_{\mathrm{holdout,start}}-90\text{ days}.
+t_{\mathrm{development}} < t_{\mathrm{holdout,start}}-90\text{ days}.
 \]
-A purchase exactly on the cutoff is excluded. The gap prevents the development purchases' target windows from extending into the assessment period. The resulting sequence is development history, an excluded calendar gap, and the later holdout.
 
-The holdout boundary is established before filtering regression rows, so both tasks share a holdout start of 17 June 2023. Development ends on 18 March 2023, and the holdout extends to 15 February 2025. Classification uses 5,024 development purchases, 151 gap purchases and 1,294 holdout purchases. Regression retains only rows with observed expenditure, leaving 2,656 development, 77 gap and 692 holdout purchases.
+A purchase exactly on the cutoff is excluded. The gap prevents the development purchases' target windows from extending into the assessment period.
 
-The split separates purchase occasions rather than customers. There are 194 customers shared between classification development and holdout, and 112 between the corresponding regression samples. This reflects prediction of later behaviour for a mixture of existing and previously unseen customers; it does not measure generalisation exclusively to new customers.
+The holdout boundary was established before filtering regression rows, so both tasks share a holdout start of 17 June 2023. Development ends on 18 March 2023, and the holdout extends to 15 February 2025. Classification uses 5,024 development purchases, 151 gap purchases and 1,294 holdout purchases. Regression retains only rows with observed expenditure, leaving 2,656 development, 77 gap and 692 holdout purchases.
 
-After development-based choices are fixed, the selected pipeline is fitted on development rows and evaluated on the holdout. A separate final fit then uses all usable training-file rows, including the holdout and gap: 6,469 rows for classification and 3,425 for regression. The saved artifact comes from this final fit. Its reported holdout score belongs to the earlier development-trained pipeline and is not an independent evaluation of the all-data artifact. The external test file has no supplied labels and is used only for inference.
+The split separates purchase occasions rather than customers. There are 194 customers shared between classification development and holdout, and 112 between the corresponding regression samples. This reflects the intended application of predicting later behaviour for both existing and previously unseen customers.
+
 
 \subsubsection{Expanding validation folds}
-Within development data, five expanding temporal folds assess each candidate. Rows are divided into six consecutive blocks of approximately equal size. The first provides initial training history, and blocks two to six supply successive validation sets. For each fold, only earlier purchases dated strictly more than 90 days before its first validation purchase are eligible for training. The gap is measured in calendar days and may cross block boundaries; equal row counts do not imply equal calendar durations.
+
+Within the development data, five expanding temporal folds were used to assess each candidate. Rows were divided into six consecutive blocks of approximately equal size. The first provides the initial training history, and blocks two to six supply successive validation sets. For each fold, only earlier purchases dated strictly more than 90 days before its first validation purchase are eligible for training. The gap is measured in calendar days and may cross block boundaries; equal row counts do not imply equal calendar durations.
 
 \begin{table}[htbp]
 \centering\small
@@ -35,95 +40,167 @@ Fold & Training & Validation & Training & Validation \\
 5 & 3,936 & 839 & 2,090 & 446 \\
 \bottomrule
 \end{tabular}
-\caption{Verified outer-fold purchase counts after applying the 90-day training gap.}
+\caption{Training and validation sample sizes after applying the 90-day gap.}
 \label{tab:method-folds}
 \end{table}
 
-Regression constructs its blocks after removing missing spend labels, so its fold date boundaries differ from classification's. Shared training/validation customers number 118, 129, 154, 174 and 183 across the classification folds, and 53, 69, 83, 90 and 83 for regression. No purchase occurs in both subsets within one fold. An earlier validation purchase can enter a later training set once its outcome window has closed.
+Regression constructs its blocks after removing missing spend labels, so its fold date boundaries differ from those of classification. An earlier validation purchase can enter a later training set once its outcome window has closed.
 
-Every fold fits a fresh pipeline, including feature selection and learned preprocessing. Metrics are reported by fold and summarised using their mean and sample standard deviation. Variation across periods provides context for average performance; the overlapping training histories mean these five scores are not independent replications.
+Every fold fits a fresh pipeline, including feature selection and learned preprocessing. Metrics are reported by fold and summarised using their mean and sample standard deviation. Variation across periods provides context for average performance, although the overlapping training histories mean that the five scores are not independent.
+
 
 \subsection{Preprocessing}
-Numeric predictors are imputed using the median learned from the training partition. Missing-value indicators are added for numeric columns that contain missing values during fitting. Robust scaling then centres numeric inputs using their training medians and scales them using their interquartile ranges. Categorical gaps are filled with the label \texttt{missing}.
 
-The configured classifier uses ordinal encoding, while regression uses one-hot encoding. Categories observed fewer than 20 times in the training partition are grouped as infrequent. Ordinal encoding assigns unseen categories the value $-1$; one-hot encoding ignores unseen categories, yielding zeros across that feature's encoded columns. Ordinal codes introduce an ordering into anonymised labels, so encoding is treated as an empirical modelling choice rather than a business interpretation of those categories.
+Some missing values were expected. A customer placing their first order, for example, has no previous purchase amount. After selecting the features, we filled numerical gaps with the training median and added indicators for columns containing missing values during fitting. This allows the models to distinguish imputed values from observed values. We used median imputation and robust scaling so that unusually large values had less influence on preprocessing.
 
-These transformations are fitted only on each fold's training rows and reused unchanged on its validation rows. The selected columns are determined before this final preprocessing step, so the estimator may receive more inputs than the number of selected raw features once category levels and missingness indicators are expanded.
+For categorical variables such as payment method, missing entries were assigned the label \texttt{missing}, and categories appearing fewer than 20 times in the training partition were grouped. Ordinal encoding was used for classification and one-hot encoding for regression. Previously unseen categories receive a value of $-1$ with ordinal encoding, or zeros across the corresponding one-hot columns. These transformations were fitted on each fold's training rows and applied unchanged to its validation rows.
+
+\subsubsection{Preprocessing experiments}
+
+We compared different combinations of numerical and categorical imputation, scaling and encoding, as shown in Table~\ref{tab:preprocessing-grid}.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{ll}
+\toprule
+Component & Alternatives \\
+\midrule
+Numerical imputation & Median, mean \\
+Categorical imputation & Constant, most frequent \\
+Numerical scaling & None, standard, robust \\
+Categorical encoding & Ordinal, one-hot \\
+\bottomrule
+\end{tabular}
+\caption{Preprocessing alternatives included in the grid search.}
+\label{tab:preprocessing-grid}
+\end{table}
+
+This produced 24 configurations, each evaluated on the same five development folds. The experiments were initially conducted using random forest and later repeated for three leading model configurations per task. Within each fold, the feature selector retained its original preprocessing settings, ensuring that the same features were used across configurations. Only the preprocessing after feature selection was varied.
+
+Classification configurations were ranked by pooled validation F1 at their own best decision threshold, while regression configurations were ranked by mean RMSE. The selected preprocessing settings were subsequently used in the final pipelines.
+
+We also investigated more advanced imputation methods on an earlier version of the pipeline. Random forest proximity was used to estimate missing numerical values from similar purchases, with known values artificially masked to assess imputation accuracy. We also tested multiple imputation by chained equations (MICE), generating several imputed datasets and averaging the resulting model predictions. These experiments assessed whether more accurate imputation translated into improved predictive performance.
+
+\subsubsection{Outlier treatment}
+
+We investigated whether removing unusual purchases from the training data could improve performance. An Isolation Forest was fitted on each fold's preprocessed training observations, and we compared removing 1\%, 2\%, 5\% and 10\% of observations against retaining all purchases. Validation observations remained unchanged. In a separate experiment on an earlier pipeline, anomaly scores from Isolation Forest and Local Outlier Factor were introduced as additional features rather than removing observations.
+
+The final pipelines retained all usable purchases without anomaly-based removal.
+
 
 \subsection{Feature selection}
-Feature selection is the first learned pipeline step and is performed separately for each task. The 49 candidate columns comprise the retained supplied inputs, three joined customer attributes and eleven engineered features. A random forest probe with 100 trees and a minimum of five samples per leaf estimates permutation importance, regardless of the final estimator family.
+\label{sec:feature-selection}
 
-Within each outer training partition, five shuffled inner folds fit the probe and its own preprocessing on four parts and measure importance on the remaining part. Each original or engineered column is shuffled twice per inner fold. Importance is averaged across the ten measurements: a reduction in ROC-AUC for classification, or an increase in RMSE for regression, indicates predictive usefulness. Shuffling a raw column also changes its encoded values and missingness indicators inside the probe.
+Feature selection is the first learned pipeline step and is performed separately for each task. The 60 candidate columns comprise the retained supplied inputs, three joined customer attributes and 22 engineered features. We used a random forest probe with 100 trees and a minimum of five samples per leaf to estimate permutation importance, regardless of the final estimator.
 
-A feature is retained only if its mean importance exceeds both the importance of \texttt{random\_noise} and a task-specific minimum: zero ROC-AUC points for classification and EUR~5 of RMSE deterioration for regression. If no feature passes, the highest-ranked feature is retained as a fallback. Surviving numeric columns are grouped using complete-linkage clustering of absolute Spearman correlations, with a threshold of 0.90; only the highest-importance column in each group is kept. Categorical columns are not subject to this correlation filter.
+Within each outer training partition, five shuffled inner folds were used to fit the probe and its own preprocessing on four parts and measure importance on the remaining part. Each original or engineered column was shuffled twice per inner fold. Importance was averaged across the ten measurements: a reduction in ROC-AUC for classification, or an increase in RMSE for regression, indicates predictive usefulness. Shuffling a raw column also changes its encoded values and missingness indicators inside the probe. ROC-AUC was used for classification feature ranking because it does not require a fixed decision threshold.
 
-The selector-only review documented in \texttt{docs/project\_explained.md} retained 30 classification and 19 regression columns when fitted on all usable rows. These are configuration-review counts, rather than evidence that the final saved models have been refreshed. Outer folds can retain different subsets; run reports record each fold's selected columns and their retention frequency to assess stability.
+The supplied \texttt{random\_noise} column was used as a reference for assessing whether other variables carried useful information. A feature was retained only if its mean importance exceeded both the importance of this reference and a task-specific minimum: zero ROC-AUC points for classification and EUR~5 of RMSE deterioration for regression. If no feature passed the cutoff, the highest-ranked feature was retained.
 
-The shuffled inner folds are distinct from the temporal outer assessment folds and do not enforce a 90-day gap. Outer validation remains excluded from selection, but the inner ranking procedure does not reproduce the deployment chronology. Further limitations are the random forest probe's model dependence, shared importance among correlated predictors, and the use of ROC-AUC for classification selection while final comparison prioritises F1. The cutoffs are practical usefulness rules, not statistical significance tests.
+The remaining numerical features were grouped using complete-linkage clustering of absolute Spearman correlations, with a threshold of 0.90. Only the highest-importance feature in each group was retained. This was particularly relevant for the overlapping historical expenditure and purchase count variables. Categorical variables were not subject to this correlation filter.
+
+Initially, feature selection was performed on the entire development dataset before cross-validation. As this allowed validation observations to influence the selected features, we moved selection inside the pipeline. Although the inner folds used for feature ranking are shuffled rather than chronological, the outer validation observations remain excluded from selection.
+
+We compared the models with and without feature selection, both before and after tuning, and recorded how consistently individual features were retained across folds. The final fits retained 40 features for classification and 25 for regression. Further details of the selection settings are provided in Appendix~\ref{app:feature-cleaning}.
+
 
 \subsection{Classification modelling}
-The feature-free baseline predicts a return for every purchase. This provides a meaningful F1 reference because returners form the majority of the usable training sample. The candidate set comprises logistic regression, random forest, histogram gradient boosting, XGBoost, LightGBM and CatBoost. Logistic regression models return log-odds as a linear function of the inputs, random forest averages decision trees fitted to resampled data, and the boosting methods build successive trees to improve predictions. Together they compare linear and nonlinear approaches with different regularisation and categorical representations.
 
-Configured extensions include tuned random forest and XGBoost entries and soft voting, which averages the probabilities of random forest and tuned XGBoost. The currently selected classifier is a random forest with 300 trees and a minimum of five samples per leaf. This identifies the configuration used by the training command; the evidence for its selection must be linked to the corresponding experiment results.
+We started with a simple baseline that predicts a repeat purchase for every observation. This provides a meaningful F1 reference because returners form the majority of the usable training sample. We compared logistic regression, random forest, histogram gradient boosting, XGBoost, LightGBM and CatBoost. Logistic regression provided a linear benchmark against the nonlinear tree-based models.
+
+Following the initial comparison, we tuned random forest and XGBoost and tested soft voting by averaging the probabilities of the original random forest and tuned XGBoost.
+
+As most of the initial candidates were tree-based, we also investigated whether models from different families could improve ensemble performance. We evaluated support vector machines (SVM), k-nearest neighbours (kNN) and a multilayer perceptron (MLP) using the same development folds and one-hot encoding. We measured the Pearson correlation between their probability residuals ($y-\hat{p}$) and those of tuned XGBoost, and tested both equally weighted ensembles and ensembles assigning twice the weight to XGBoost. This allowed us to assess whether differences in prediction errors could be exploited through soft voting.
+
 
 \subsubsection{Metrics and decision threshold}
-F1 is the primary classification metric, consistent with the submission objective. It is the harmonic mean of precision and recall,
-\[
- F_1=\frac{2\,\mathrm{precision}\,\mathrm{recall}}
- {\mathrm{precision}+\mathrm{recall}}.
-\]
-Precision describes how often a predicted return is correct, while recall describes how many actual returners are identified. Accuracy and ROC-AUC provide complementary views of decisions and probability ranking, respectively. F1 does not encode the financial value of different mistakes.
 
-The comparison command pools predictions from the five validation blocks and searches probability thresholds from 0.05 to 0.95 in increments of 0.01. Each classifier is ranked by its best pooled F1. Fold metrics at the configured threshold are also reported; pooled F1 need not equal mean fold F1. The operational decision is $\hat y=\mathbb{1}[\hat p\geq\tau]$, with the current configured threshold $\tau=0.41$. Training does not automatically replace it with a diagnostic optimum.
+F1 was used as the primary classification metric because it is the Kaggle evaluation metric and balances precision and recall. Precision describes how often a predicted return is correct, while recall describes how many actual returns are identified. Accuracy and ROC-AUC were also recorded, with ROC-AUC assessing the model's ability to distinguish between the two classes independently of the selected threshold.
 
-A lower threshold generally identifies more returners while increasing false positives; a higher threshold generally favours precision at the expense of recall. The appropriate business trade-off would require intervention costs and benefits that are not measured here. Because a threshold is chosen and scored on the same pooled validation predictions, its reported optimum is a development result with selection optimism. An independent estimate requires the frozen threshold to be assessed on later held-out purchases.
+Rather than using a fixed threshold of 0.5, we combined the predicted probabilities from the five validation folds and evaluated thresholds from 0.05 to 0.95 in increments of 0.01. Each classifier was ranked by its best pooled F1. Individual fold metrics were also reported, as pooled F1 need not equal mean fold F1.
+
+A lower threshold generally identifies more returners but can also incorrectly classify more non-returners as returning. The appropriate threshold from a business perspective would depend on the costs and benefits of retention incentives, which are not measured in this project.
+
+For tuned XGBoost, a threshold of 0.43 gave the highest pooled validation F1. We also examined the best threshold within each fold to assess its variation across time. The pooled threshold of 0.43 was retained for holdout assessment and test prediction.
+
 
 \subsection{Regression modelling}
-Regression is fitted only on observed 90-day spend labels, which in the supplied data all belong to returners. Unknown returner expenditure is not reconstructed or treated as zero. The baseline predicts the training partition's mean spend, the optimal constant under squared-error loss. Candidates comprise Ridge regression, random forest, histogram gradient boosting, XGBoost, LightGBM and CatBoost. Ridge provides a regularised linear comparison against the nonlinear tree ensembles.
 
-RMSE is the primary selection metric, expressed in euros:
-\[
- \mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2}.
-\]
-It gives greater weight to large errors, making the largest spenders influential. MAE reports average absolute error in euros, and $R^2$ compares squared error with variation around the observed mean. These metrics assess conditional expenditure on known-spend rows, rather than the combined system across all purchases.
+We trained the regression model only on purchases with observed 90-day expenditure, all of which belong to actual returners. Purchases where the customer returned but expenditure was missing were excluded rather than assigned a value of zero. The regression training sample is therefore determined independently of the classification predictions.
 
-The configured regressor is tuned LightGBM with 350 trees, learning rate 0.01721, 25 leaves, a minimum of 57 samples per child, column-sampling fraction 0.4362 and L2 regularisation 0.01076. It uses squared-error regression on the original euro target. Configured alternatives explore Huber, Gamma and Tweedie losses and a $\log(1+y)$ target transformation. Log-target predictions are transformed back to euros before scoring. These alternatives investigate sensitivity to right-skewed expenditure; their comparative results are reported separately.
+We compared Ridge regression, random forest, histogram gradient boosting, XGBoost, LightGBM and CatBoost against a baseline predicting the mean expenditure of the corresponding training partition. Random forest and LightGBM were subsequently selected for hyperparameter optimisation.
 
-\subsubsection{Combining classification and regression}
-The two outputs are combined using the classification decision:
-\[
- \widehat{\mathrm{spend}}(x)=
- \begin{cases}
- \operatorname{round}\!\left(\max(0,\hat m(x)),2\right),
-     & \hat p(x)\geq0.41,\\
- 0, & \hat p(x)<0.41,
- \end{cases}
-\]
-where $\hat m(x)$ estimates spend conditional on returning. Batch classification covers every test purchase; the separate regression output contains only predicted returners. The single-purchase interface uses the same policy.
+RMSE was used as the primary selection metric because larger errors are particularly relevant when estimating the value of high-spending accounts. We also reported MAE to show the average absolute error in euros and $R^2$ to compare performance against variation around the observed mean. Models were ranked by mean RMSE across the five development folds.
 
-This is a conditional spend estimate controlled by a binary decision. A probability-weighted forecast, $\hat p(x)\hat m(x)$, would answer a different forecasting question and would require separate evaluation. Current regression metrics use raw predictions before inference-time clipping and rounding, so they do not measure precisely the exported amounts. Nor do they capture expenditure missed when the classifier rejects a true returner. A joint evaluation would require a common holdout, a confirmed zero-spend interpretation for non-returners, and exclusion of genuinely unknown returner spend; that evaluation is not currently implemented.
+On the holdout, all three metrics were calculated on the 692 purchases with observed expenditure, independently of whether the classification model correctly predicted a return. In the current implementation, negative expenditure predictions are set to zero and amounts are rounded to two decimal places before evaluation, consistent with the delivered predictions.
 
-\subsection{Preprocessing experiments and hyperparameter tuning}
-Preprocessing experiments and estimator tuning are separate development-only searches. The preprocessing grid combines three scalers (none, standard and robust), two numeric imputers (median and mean), two categorical imputers (constant and most frequent), and two encoders (ordinal and one-hot). This produces 24 combinations and 120 outer-fold fits per model. The current task configuration is included as a reference, with duplicate combinations removed. Invalid combinations are recorded as failures and excluded from ranking.
 
-Within these experiments, the feature selector's probe retains the original configured preprocessing while the preprocessing after selection varies. Candidates therefore use the same selected columns within a fold. Applying a winning preprocessing configuration to ordinary training can also change the probe's preprocessing and its selected subset, so the complete proposed pipeline must be reassessed on development folds.
+\subsubsection{Target transformation and alternative loss functions}
 
-Optuna searches estimator hyperparameters using a seeded Tree-structured Parzen Estimator sampler and 40 trials by default. The configured estimator is scored separately as the reference to beat; parameters outside the search space retain their configured values. All trials use the same five temporal folds and exclude the holdout. The search ranges are:
+Given the right-skewed distribution of expenditure, we compared training on the original euro amounts with a $\log(1+y)$ target transformation. Log-target predictions were converted back to euros before evaluation. We also investigated Huber, Gamma and Tweedie losses using LightGBM as alternatives to squared-error regression. These configurations were compared using RMSE and MAE to assess whether reducing the influence of large expenditure values improved predictive performance.
+
+
+\subsubsection{Model complexity and high-spender prediction}
+
+The regression models showed a considerable gap between training and validation RMSE. However, the constant baseline also exhibited a substantial gap, suggesting that differences in expenditure distributions between periods contributed to the observed error. We therefore varied the complexity of LightGBM through the number of trees, number of leaves, minimum observations per leaf and regularisation strength to investigate whether simpler models would generalise better.
+
+We also examined prediction errors across expenditure levels, particularly the contribution of high-spending purchases to overall squared error. To investigate whether these observations could be predicted more accurately, we tested several alternatives:
 
 \begin{itemize}
-\item Random forest: 100--600 trees; 1--30 samples per leaf; maximum depth unrestricted or 8, 12 or 20; features per split equal to square root or a fraction of 0.3, 0.5, 0.8 or 1.0.
-\item XGBoost: 100--800 trees; learning rate 0.01--0.3; depth 2--8; minimum child weight 1--20; row sampling 0.5--1.0; column sampling 0.4--1.0; L2 regularisation 0.01--10.
-\item LightGBM: 100--800 trees; learning rate 0.01--0.3; 4--64 leaves; 5--100 minimum child samples; column sampling 0.4--1.0; L2 regularisation 0.01--10.
+    \item Removing the top 1\% or 5\% of expenditure targets from training.
+    \item Capping training expenditure at the 95th or 99th percentile.
+    \item Training separate regression models for ordinary and high-spending purchases, using a classifier to select or combine their predictions.
+    \item Giving more weight to recent training purchases, using half-lives of one, two and four years.
+    \item Averaging predictions from LightGBM, random forest and CatBoost.
 \end{itemize}
-Learning rates and L2 regularisation are sampled on logarithmic scales, as is XGBoost's minimum child weight. Other numeric ranges use linear sampling.
 
-Classification tuning maximises pooled validation F1 after selecting a threshold for each trial; regression minimises mean fold RMSE. In contrast, classification preprocessing experiments rank mean fold F1 at the fixed configured threshold. Their scores therefore reflect different threshold and aggregation policies and should not be treated as directly interchangeable.
+All alternatives were assessed on the same development folds, without removing validation observations or modifying their expenditure targets. The difficulty of predicting future expenditure also motivated the prediction interval approach described in Section~5.
 
-Neither search updates the configuration or saves a final trained estimator automatically. Selected settings and any classification threshold are transferred manually, checked as a complete candidate on development folds, and frozen before holdout assessment. Rechecking on the same folds verifies configured behaviour but does not independently validate the winning score. Searching many candidates and thresholds creates selection optimism; nested temporal validation or a separate chronological selection period would be needed for a search-independent development estimate. Joint preprocessing and estimator tuning is a possible extension, rather than the procedure currently implemented.
 
-\subsection{Reproducibility and model selection}
-Candidates are compared on identical task-specific temporal splits against the same baseline. Reports include fold variation, training versus validation scores, execution time and a corrected paired $t$-test against the leading candidate. The Nadeau--Bengio variance correction accounts approximately for overlapping training sets. With only five temporal folds and a leader selected from the same comparisons, these tests are supporting diagnostics rather than decisive evidence of superiority. A non-significant difference does not establish equivalence.
+\subsection{Additional feature engineering experiment}
 
-The shared random seed is 42 for supported estimators, the selector's inner folds and the Optuna sampler. Paths, preprocessing, selection, model parameters and threshold are controlled by \texttt{config.yaml}; deterministic cleaning rules are stored separately. Saved Joblib artifacts contain the fitted pipeline, expected input feature names, configuration snapshot, run identifier and classification threshold where applicable. Inference reuses these artifacts without fitting on prediction inputs. Score histories and run reports preserve assessment and selection diagnostics.
+The supplied historical variables describe previous purchasing behaviour but do not directly include the outcomes of earlier purchase occasions. We investigated whether adding the customer's previous known return and expenditure outcomes could improve predictions.
 
-Fitted selection and preprocessing steps are cached by settings and input rows to reuse equivalent work across models and trials. Relevant selector or preprocessing code changes require manual cache invalidation. The current artifacts do not record data hashes, a code revision or dependency metadata, so a run identifier alone is insufficient to establish exact provenance. Existing artifacts and historical scores must therefore be checked against their saved configuration before being presented as evidence for the current setup. Each training invocation also exposes holdout scores; maintaining the holdout's role requires avoiding further model choices based on those repeated inspections.
+Four features were constructed: the number of previous purchases with known outcomes, the historical return rate, the mean subsequent expenditure and the time since the purchase associated with the most recent known outcome.
+
+To avoid leakage, a purchase could only use outcomes from earlier purchases whose 90-day observation windows had closed. Within each validation fold, these outcomes were obtained exclusively from the corresponding training partition. We compared the additional features with the existing measures of purchasing frequency and intervals, and evaluated both prediction tasks with and without them. The additional outcome-based features were not retained in the final pipelines.
+
+
+\subsection{Hyperparameter optimisation}
+
+We used Optuna to tune random forest and XGBoost for classification and random forest and LightGBM for regression. The search used a seeded Tree-structured Parzen Estimator (TPE) sampler with 40 trials by default. The existing estimator configuration was scored separately as a reference, and all trials used the same five temporal development folds.
+
+The parameters investigated included the number of trees, tree depth, learning rate, minimum leaf size, row and feature sampling, and regularisation, depending on the algorithm. The full search ranges and final model settings are provided in Appendix~\ref{app:tuning-settings}.
+
+For classification, the optimisation objective was pooled validation F1 after selecting a threshold for each trial. For regression, the objective was mean validation RMSE. Feature selection was reused across trials within each fold because it does not depend on the final estimator's hyperparameters.
+
+Preprocessing and hyperparameter optimisation were conducted separately. Selected settings were transferred manually into the configuration and assessed together using the development folds. As the same folds were used for comparison and optimisation, the resulting development scores may be optimistic.
+
+
+\subsection{Combining classification and regression}
+
+The two outputs are combined using the classification decision:
+
+\[
+\widehat{\mathrm{spend}}(x)=
+\begin{cases}
+\operatorname{round}\!\left(\max(0,\hat{m}(x)),2\right),
+    & \hat{p}(x)\geq0.43,\\
+0, & \hat{p}(x)<0.43,
+\end{cases}
+\]
+
+where $\hat{p}(x)$ is the estimated probability of returning and $\hat{m}(x)$ estimates expenditure conditional on returning. Batch classification covers every test purchase, while the separate regression output contains only predicted returners. The single-purchase interface uses the same policy.
+
+This is a conditional expenditure estimate controlled by a binary decision, rather than a probability-weighted forecast obtained by multiplying the two predictions. Although both models are combined during inference, their performance is assessed separately. The regression metrics therefore do not capture expenditure missed when the classifier incorrectly predicts that a customer will not return.
+
+
+\subsection{Final model selection and training}
+
+Candidates were compared on identical task-specific temporal splits against the same baselines. In addition to the primary selection metrics, we considered variation across folds, training-validation gaps and execution time. We also used a corrected paired $t$-test with the Nadeau--Bengio variance correction to account approximately for overlapping training sets. With only five temporal folds, these tests were treated as supporting evidence rather than definitive conclusions about model superiority.
+
+The final classification model was tuned XGBoost with a threshold of 0.43, while the regression model was tuned LightGBM using squared-error regression on the original euro amounts. Both pipelines retained feature selection, median imputation, missing-value indicators, robust scaling and a separate category for missing categorical values. Classification uses ordinal encoding and regression uses one-hot encoding. The comparative results are discussed in Section~4.
+
+For holdout assessment, the selected configurations were fitted on the development data and evaluated on the later holdout purchases. Both pipelines were then retrained using all eligible labelled observations, including the holdout and gap: 6,469 purchases for classification and 3,425 for regression. The reported holdout scores therefore refer to the development-trained pipelines, not an independent evaluation of the final saved models.
+
+A shared random seed of 42 was used where applicable. Pipeline settings are controlled through \texttt{config.yaml}, while the fixed cleaning rules are stored separately. Further details of model storage, reproducibility and inference are provided in Section~6.

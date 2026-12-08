@@ -1,9 +1,12 @@
 \clearpage
 \section{Data Understanding and Preparation}
-\subsection{Data sources and observation unit}
-The supplied data comprises of firstly, purchase data which has been divided into a labelled training set and a unlabelled test purchases, and secondly, a customer table inluding information about clients. In the purchase data, each row represents a purchase occasion rather than an individual customer or invoice. Several invoices may be grouped into one occasion, and a single customer can appear in several rows having made more than one purchase. 
+\label{sec:data-understanding}
 
-The purchase identifier, \texttt{ID}, is unique within each purchase file; \texttt{customer\_id} is also found in each purchase row and can, therfore, be used to link purchases to customer attributes. A complete column dictionary, including logical types, units and raw missing-value counts, is provided in Appendix~\ref{app:column-descriptions}.
+\subsection{Data sources and observation unit}
+
+The supplied data consists of purchase data divided into a labelled training set and an unlabelled test set, together with a customer table containing information about clients. In the purchase data, each row represents a purchase occasion rather than an individual customer or invoice. Several invoices may be grouped into one occasion, and a single customer can appear in several rows having made more than one purchase.
+
+The purchase identifier, \texttt{ID}, is unique within each purchase file, while \texttt{customer\_id} can be used to link purchases to customer attributes. A complete column dictionary, including logical types, units and raw missing-value counts, is provided in Appendix~\ref{app:column-descriptions}.
 
 \begin{table}[htbp]
 \centering\small
@@ -20,26 +23,27 @@ Source & Rows & Columns & Coverage and role \\
 \label{tab:data-inventory}
 \end{table}
 
-The test period follows the training period with a gap of more than 90 days. This gap is significant because both targets, \texttt{repeat\_purchase\_90d} and \texttt{spend\_next\_90d}, describe outcomes up to 90 days following a purchase. To ensure that the training purchases’ outcome windows closes before the test period begins this gap is necessary. Of the 206 that occur in the test test, 184 also occur in training, accounting for 932 of the 986 test purchases. This overlap does not in and of itself constitute a source of data leakage: each observation is a separate purchase occasion that uses thecustomer’s earlier purchasing behaviour to predict their later behaviour. Leakage would arise if predictors used information unavailable at the time of prediction. The remaining 22 customers account for 54 purchases, signifying that the test set includes some new customers.
+The test period follows the training period with a gap of more than 90 days. This is significant because both targets, \texttt{repeat\_purchase\_90d} and \texttt{spend\_next\_90d}, describe outcomes during the 90 days following a purchase. The gap ensures that the outcome windows of the training purchases have closed before the test period begins.
+
+Of the 206 customers appearing in the test set, 184 also appear in training, accounting for 932 of the 986 test purchases. This overlap does not in itself constitute data leakage: each observation is a separate purchase occasion that uses the customer's earlier purchasing behaviour to predict their later behaviour. The remaining 54 purchases belong to 22 customers who do not appear in training, although they may still have purchasing history recorded in their respective observations.
+
 
 \subsection{Target exploration}
-The classification target, \texttt{repeat\_purchase\_90d}, indicates whether another purchase will occur within the next 90 days. In the training set, there are 
 
-In the raw training file, 3,654 purchases have a positive label and 2,880 have a negative label, giving a return prevalence of 55.9\%. The regression target, \texttt{spend\_next\_90d}, records expenditure on subsequent purchases within that window, excluding the current purchase.
+The classification target, \texttt{repeat\_purchase\_90d}, indicates whether another purchase occurs within the next 90 days. In the raw training file, 3,654 purchases have a positive label and 2,880 have a negative label, giving a return prevalence of 55.9\%.
 
-All 2,880 non-returners have a missing spend label, as do 229 returners. A missing label therefore cannot generally be replaced with zero: for a non-returner, no subsequent purchase occurs within the window, whereas a returner with a missing label has an unobserved expenditure amount. Regression uses the 3,425 observed spend labels, all of which belong to returners and are positive.
+The regression target, \texttt{spend\_next\_90d}, records expenditure on subsequent purchases within that window, excluding the current purchase. All 2,880 non-returners have a missing spend label, as do 229 returners. A missing label therefore cannot generally be replaced with zero: for a non-returner, no subsequent purchase occurs within the window, whereas a returner with a missing label has an unobserved expenditure amount. Regression uses the 3,425 observed spend labels, all of which belong to returners and are positive.
 
-Observed expenditure is right-skewed: its mean is EUR~1,921.53 and its median is EUR~985.74, with an interquartile range of EUR~318.48--2,464.56. Values range from EUR~1.27 to EUR~25,654.33. These large observed expenditures are retained rather than removed solely because they are extreme. Their influence on squared-error metrics is considered when interpreting regression results.
+Observed expenditure is right-skewed: its mean is EUR~1,921.53 and its median is EUR~985.74, with an interquartile range of EUR~318.48--2,464.56. Values range from EUR~1.27 to EUR~25,654.33. These large observed expenditures were retained rather than removed solely because they were extreme. Their influence on squared-error metrics motivated several of the regression experiments described in Section~\ref{sec:methodology}.
 
-Before preparation, training excludes 65 rows for which every non-identifier, non-target purchase field is missing. This leaves 6,469 usable purchases: 3,621 returners and 2,848 non-returners, with a return prevalence of 56.0\%. Among these returners, 196 have missing spend labels; the regression sample remains 3,425 rows. No test rows are removed, because every supplied test purchase requires a prediction.
 \begin{table}[htbp]
-\centering
+\centering\small
 \caption{Training sample composition and observed 90-day expenditure.}
 \label{tab:training-summary}
 \begin{tabular}{lr}
-\hline
+\toprule
 \textbf{Measure} & \textbf{Value} \\
-\hline
+\midrule
 \multicolumn{2}{l}{\textbf{Raw training data}} \\
 Total purchases & 6,534 \\
 Returners & 3,654 \\
@@ -47,7 +51,7 @@ Non-returners & 2,880 \\
 Return prevalence & 55.9\% \\
 Returners with missing expenditure & 229 \\
 Non-returners with missing expenditure & 2,880 \\
-\hline
+\midrule
 \multicolumn{2}{l}{\textbf{Usable training data}} \\
 Rows excluded for missing purchase fields & 65 \\
 Remaining purchases & 6,469 \\
@@ -55,31 +59,116 @@ Returners & 3,621 \\
 Non-returners & 2,848 \\
 Return prevalence & 56.0\% \\
 Returners with missing expenditure & 196 \\
-\hline
+\midrule
 \multicolumn{2}{l}{\textbf{Observed expenditure (regression sample)}} \\
-Observations, all positive and from returners & 3,425 \\
+Observations & 3,425 \\
 Mean (EUR) & 1,921.53 \\
 Median (EUR) & 985.74 \\
 First quartile (EUR) & 318.48 \\
 Third quartile (EUR) & 2,464.56 \\
 Minimum (EUR) & 1.27 \\
 Maximum (EUR) & 25,654.33 \\
-\hline
+\bottomrule
 \end{tabular}
 
 \medskip
 \begin{minipage}{0.95\linewidth}
 \footnotesize
-\textit{Notes:} Return denotes a subsequent purchase within 90 days.
-Expenditure excludes the current purchase. Missing expenditure labels
-were not replaced with zero. The regression sample was unchanged by
-the row exclusions, and extreme observed expenditures were retained.
-No test rows were removed.
+\textit{Notes:} Return denotes a subsequent purchase within 90 days. Expenditure excludes the current purchase. Missing expenditure labels were not replaced with zero. The regression sample was unchanged by the row exclusions. No test rows were removed.
 \end{minipage}
 \end{table}
 
 
-\subsection{Customer join and engineered features}
+\subsection{Data exploration and cleaning}
+\label{sec:data-cleaning}
+
+During the initial data exploration, we identified 65 training rows for which every non-identifier, non-target purchase field was missing. These were removed before further preparation, leaving 6,469 usable purchases, of which 3,621 were followed by a repeat purchase. The regression sample remained unchanged, as none of the removed observations contained an observed expenditure target.
+
+Other missing values were not necessarily indicative of data quality problems. Customers making their first purchase, for example, have no previous purchase amount or historical purchasing interval. We retained these observations and accounted for their missing historical information during preprocessing.
+
+Several numerical variables contained invalid values, including negative purchasing intervals, unusually large placeholder values and inconsistencies between historical expenditure variables. We examined whether these values could be recovered using other information before replacing them with missing values.
+
+In particular, \texttt{prior\_mean\_purchase\_value} and \texttt{spend\_365d} contained values of the order of one billion, which were treated as placeholders. Values of at least $10^8$ in these two columns were replaced with missing values. Negative values in the same columns that were identified as sign errors were corrected by taking their absolute values. For the remaining numerical variables, range checks were applied according to their meaning, such as requiring purchasing intervals and expenditure amounts to be non-negative.
+
+We also checked relationships between variables. For example, annual expenditure should not exceed total historical expenditure, and the largest previous purchase should not exceed total historical expenditure. Where these relationships were violated, selected unreliable values were replaced with missing values. The historical mean purchase value was recalculated from total historical expenditure divided by the number of previous purchases whenever this count was positive. Other inconsistencies were recorded without modifying the data when it was unclear which value was incorrect.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{p{0.35\linewidth}X}
+\toprule
+Data quality issue & Treatment \\
+\midrule
+Entire purchase information missing & Remove the training observation. \\
+Large placeholder values & Replace values of at least $10^8$ in the two affected columns with missing values. \\
+Identified sign errors & Take the absolute value in the two affected columns. \\
+Invalid numerical ranges & Replace invalid values with missing values. \\
+Selected inconsistencies & Replace unreliable values with missing values. \\
+Historical mean purchase value & Recalculate from historical expenditure and purchase count. \\
+Unresolved inconsistencies & Record without automatically modifying the values. \\
+\bottomrule
+\end{tabularx}
+\caption{Overview of the main data cleaning decisions.}
+\label{tab:cleaning-decisions}
+\end{table}
+
+The rules were applied in the order shown in Table~\ref{tab:cleaning-decisions}, with sign errors corrected before the remaining range checks. The complete rules and thresholds are provided in Appendix~\ref{app:feature-cleaning}. No test rows were removed, as every supplied test purchase requires a prediction.
+
+
+\subsection{Customer data integration}
+
+We joined the purchase records with the customer table using \texttt{customer\_id}. Of the available customer attributes, we retained \texttt{country\_or\_region}, \texttt{commercial\_region} and \texttt{customer\_since\_year}. Other attributes were excluded because they contained substantial amounts of missing information or were highly specific to individual customers. Company names and addresses, for example, were almost unique, while \texttt{customer\_type} was entirely missing.
+
+All customers in the supplied purchase datasets had a corresponding customer record. Nevertheless, a left join was used to preserve purchases even when customer information is unavailable. The join also requires unique customer identifiers in the customer table to prevent purchase records from being duplicated.
+
+
+\subsection{Feature engineering}
+\label{sec:feature-engineering}
+
+Although the supplied data already contains information about historical purchasing behaviour, we introduced 22 additional features to better describe differences between customers and changes in their activity.
+
+\textbf{Purchasing frequency and regularity.} The number of days since a customer's previous purchase has a different meaning depending on how frequently they normally place orders. We therefore compared this value with their average historical purchasing interval, both as a ratio and as a difference in days. We also calculated purchase frequency relative to customer tenure and the variability of purchasing intervals relative to their mean.
+
+\textbf{Changes in purchasing behaviour.} To capture changes in activity, we compared expenditure during the previous 90 days with the average quarterly expenditure derived from the annual total. Similarly, we calculated the proportion of annual purchases occurring during the previous 90 days and the proportion of lifetime expenditure occurring during the previous year.
+
+\textbf{Non-overlapping historical windows.} The supplied rolling windows overlap, meaning that expenditure during the previous 90 days already includes expenditure during the previous 30 days. These variables are consequently often highly correlated and can be treated as redundant during feature selection. We separated the windows to distinguish activity at different points in time, for example:
+
+\[
+\text{Spend}_{30\text{--}90} = \text{Spend}_{90} - \text{Spend}_{30}.
+\]
+
+The same approach was used for expenditure between 90 and 180 days and between 180 and 365 days, and was repeated for historical purchase counts.
+
+\textbf{Purchase characteristics.} We compared the current purchase value with the customer's usual purchase value and calculated the value per purchase detail line, as well as relative margin, discount, shipping and tax amounts. Expressing these quantities as ratios allows purchases of different sizes to be compared more directly. We also measured historical purchase value variability relative to its mean.
+
+Finally, we introduced a first-purchase indicator and extracted the purchase month to account for differences in available customer history and possible seasonal purchasing patterns.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{p{0.30\linewidth}Xr}
+\toprule
+Feature group & Engineered variables & Number \\
+\midrule
+Purchasing frequency and regularity & Overdue ratio, purchase rate, gap regularity, days overdue & 4 \\
+Changes in purchasing behaviour & Spending trend, purchase count trend, recent expenditure share & 3 \\
+Non-overlapping windows & Three expenditure and three purchase count windows & 6 \\
+Purchase value characteristics & Value relative to usual purchase, value variability, value per detail line & 3 \\
+Transaction characteristics & Margin, discount, shipping and tax rates & 4 \\
+Customer history and seasonality & First-purchase indicator, purchase month & 2 \\
+\midrule
+\textbf{Total} & & \textbf{22} \\
+\bottomrule
+\end{tabularx}
+\caption{Overview of the engineered features.}
+\label{tab:engineered-features}
+\end{table}
+
+Ratios with a zero denominator were treated as missing values and handled during preprocessing. After excluding identifiers, targets and the original purchase date, 60 candidate features remained. Their usefulness was assessed through the feature selection procedure in Section~\ref{sec:feature-selection}. The complete feature definitions are provided in Appendix~\ref{app:feature-cleaning}.
 
 
 \subsection{Leakage controls}
+
+Both target variables describe future outcomes and were therefore excluded from the model inputs, together with the purchase and customer identifiers. The purchase date was used for temporal assessment and to derive the purchase month.
+
+Cleaning and feature engineering operate on individual purchase records without aggregating information across test observations. Each purchase can therefore be prepared independently using its own information and the customer table. Feature selection, imputation, scaling and categorical encoding are fitted within each training partition rather than on the complete dataset.
+
+The customer attributes originate from a single snapshot, so their availability at earlier purchase dates remains an assumption. The temporal availability of the targets was addressed through the assessment strategy and 90-day gaps described in Section~\ref{sec:methodology}.
