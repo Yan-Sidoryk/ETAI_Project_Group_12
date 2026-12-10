@@ -1,40 +1,589 @@
+% Section 4 -- replacement for Report/Chapters/Results.tex.
+% Requires booktabs, tabularx and graphicx (already used in the report).
 \clearpage
+\begingroup
+\clubpenalty=10000
+\widowpenalty=10000
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{0.94}
+\makeatletter
+\@clubpenalty=10000
+\renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{\z@}%
+  {-2.6ex\@plus -0.8ex\@minus -.2ex}{1.1ex\@plus .2ex}%
+  {\normalfont\normalsize\bfseries}}
+\makeatother
 \section{Results and Discussion}
-\subsection{Cleaning and feature-selection outcomes}
-\placeholder{Report actual repairs, unresolved quality issues and retained feature counts. Reference audit and selection outputs.}
-\subsection{Classification comparison}
-\placeholder{Insert the baseline, evaluated algorithms and selected model. Report development variation and final holdout results separately, with the relevant threshold. Explain whether improvements are practically meaningful.}
-\begin{table}[htbp]
+\label{sec:results}
+
+The results presented in this section are primarily based on the experiments conducted during model development. As the original predictions were not available for all experiments, we repeated the assessment of the two selected models to examine their prediction errors in more detail. These runs used the same assessment partitions and pipeline configurations, although small differences in performance were observed. Where applicable, we distinguish between the original experimental results and this additional evaluation.
+
+\subsection{Feature engineering and selection}
+
+\subsubsection{Effect of feature engineering}
+
+As described in Section 2.5, we expanded the number of engineered features from 11 to 22 during development. In particular, we wanted to investigate whether separating the overlapping historical windows would provide information that was not sufficiently captured by the original variables.
+
+Following this extension, the recorded classification F1 of the random forest remained at 0.752, while the mean RMSE of tuned LightGBM decreased from EUR~1,955 to EUR~1,932. However, the difference was small relative to the variation between folds (p = 0.55). As the original predictions from this comparison are no longer available, we cannot establish the effect of the additional features more precisely.
+
+We retained the extended feature set, allowing the feature selection procedure to determine which variables were useful for each task.
+
+\subsubsection{Effectiveness of feature selection}
+
+Our initial comparison of feature importance methods revealed that the supplied \texttt{random\_noise} variable ranked 15th for classification and 17th for regression when using impurity-based importance. With permutation importance, these rankings fell to 39th and 41st respectively. This supported our decision to use permutation importance, although we still needed to establish whether removing features was beneficial for predictive performance.
+
+The initial comparisons showed that feature selection was particularly beneficial for the linear models, while its effect on the tree-based models was less consistent. We repeated the comparison after hyperparameter optimisation, using the extended set of 60 candidate features.
+
+\begin{table}[!htbp]
 \centering\small
-\begin{tabularx}{\linewidth}{Xlll}
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
 \toprule
-Candidate & CV F1 & CV variability & Threshold \\
+Model & With selection & Without selection & p-value \\
 \midrule
-Baseline & \resultplaceholder & \resultplaceholder & \resultplaceholder \\
-\textit{Candidate} & \resultplaceholder & \resultplaceholder & \resultplaceholder \\
-\textit{Selected model} & \resultplaceholder & \resultplaceholder & \resultplaceholder \\
+\multicolumn{4}{@{}l}{\textit{Classification (F1)}} \\
+Tuned XGBoost & \textbf{0.7515} & 0.7495 & 0.81 \\
+Tuned random forest & \textbf{0.7522} & 0.7499 & 0.57 \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textit{Regression (RMSE in EUR)}} \\
+Tuned LightGBM & \textbf{1,935} & 1,947 & 0.17 \\
+Tuned random forest & 2,004 & \textbf{1,973} & 0.14 \\
 \bottomrule
 \end{tabularx}
-\caption{Classification development comparison; replace placeholders with verified results.}
+\caption{Development performance of the tuned models with and without feature selection, as recorded during the 6 December comparison. The classification scores use the cutoff chosen for each configuration.}
+\label{tab:results-selection-ablation}
 \end{table}
-\subsection{Regression comparison}
-\placeholder{Report baseline and model RMSE, MAE and R-squared on the stated eligible population. Separate CV from holdout. Discuss large-spend errors and alternative target/loss choices actually tested.}
-\begin{table}[htbp]
+
+Both selected XGBoost and LightGBM configurations performed slightly better with feature selection. Interestingly, the opposite was observed for the random forest regressor, which performed better when given access to all candidate features. The differences were not statistically significant.
+
+\begin{samepage}
+Although feature selection did not substantially improve predictive performance, it allowed us to reduce the number of variables used by the final models without observing a deterioration in their development scores.
+\par
+\end{samepage}
+
+\subsubsection{Feature selection stability}
+
+The number of selected features varied considerably between validation folds, as shown in Figure \ref{fig:results-selection-stability}. This was particularly apparent for the classifier, where the number increased from 15 in the first fold to 38 in the final fold.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\linewidth]{Graphics/results_selection_stability.pdf}
+\caption{Feature selection in the archived 6 December assessment. Panel A shows the number of retained features in each development fold, out of 60 candidates. Panel B shows how many candidates were retained in zero to five folds.}
+\label{fig:results-selection-stability}
+\end{figure}
+
+Only five classification features were retained in all five folds: the discount applied to individual purchase lines, purchase month, commercial region, purchase value per detail line and payment type. For regression, these were the historical mean purchase value, purchase value per detail line and expenditure over the previous 90 days. The purchase value per detail line was therefore the only feature consistently selected for both tasks.
+
+The results also suggest that several engineered features provided useful information. In the recorded final training runs, 15 of the 22 engineered features were retained for classification and 11 for regression. The supplied \texttt{random\_noise} variable was not retained in any of the validation folds or final refits.
+
+\begin{table}[!htbp]
 \centering\small
-\begin{tabularx}{\linewidth}{Xlll}
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
 \toprule
-Candidate & CV RMSE (EUR) & CV MAE (EUR) & CV R-squared \\
+Feature origin & Available & Classification & Regression \\
 \midrule
-Baseline & \resultplaceholder & \resultplaceholder & \resultplaceholder \\
-\textit{Candidate} & \resultplaceholder & \resultplaceholder & \resultplaceholder \\
-\textit{Selected model} & \resultplaceholder & \resultplaceholder & \resultplaceholder \\
+Supplied purchase variables & 35 & 22 & 13 \\
+Customer attributes & 3 & 3 & 1 \\
+Engineered features & 22 & 15 & 11 \\
+Total & 60 & 40 & 25 \\
 \bottomrule
 \end{tabularx}
-\caption{Regression development comparison; use the same eligible rows across candidates.}
+\caption{Composition of the selected feature sets in the recorded final training runs.}
+\label{tab:results-selection-origin}
 \end{table}
-\subsection{Effect of preprocessing, selection and tuning}
-\placeholder{Compare controlled experiments and tuned versus configured baselines. Include unsuccessful alternatives where they explain final decisions. Avoid presenting reused development scores as independent confirmation.}
+
+The variation between folds is partly consistent with the presence of correlated variables describing similar purchasing characteristics. For instance, expenditure over the previous 180 days was excluded in favour of expenditure over the previous 365 days in the final regression fit. Consequently, a feature being excluded does not necessarily mean that the information it represents is not useful to the model.
+
+A subsequent refit of the classifier retained 38 rather than 40 features. The two excluded features had permutation importance values close to zero in both runs. We discuss this difference further in Section 6.
+
+\subsubsection{Previous-outcome features}
+
+We also investigated whether information about the outcomes of a customer's previous purchases could improve predictions. Across the classification validation folds, 78.7\% of purchases had at least one previous purchase with a known outcome in the corresponding training partition.
+
+Among these observations, the historical return rate alone achieved a ROC-AUC of 0.756. However, it was strongly correlated with several of the existing predictors. In particular, its Spearman correlation with the customer's purchase rate was 0.886, while its correlation with the mean historical purchasing interval was -0.890.
+
+We therefore wanted to establish whether the historical return rate and the other three outcome-based features provided additional information once the existing predictors were available to the models.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule
+Model & \shortstack[r]{Original\\features} & \shortstack[r]{Including previous\\outcomes} & p-value \\
+\midrule
+Tuned XGBoost (F1) & 0.7515 & 0.7518 & 0.957 \\
+Tuned LightGBM (RMSE in EUR) & 1,935.42 & 1,945.27 & 0.724 \\
+\bottomrule
+\end{tabularx}
+\caption{Development performance with and without the four additional previous-outcome features. Classification scores are mean fold F1 at each configuration's pooled optimal threshold.}
+\label{tab:results-previous-outcomes}
+\end{table}
+
+Despite the predictive value of the historical return rate in isolation, its introduction alongside the other features resulted in almost no improvement in classification performance. Regression performance deteriorated slightly.
+
+It appears that much of the information contained in previous return outcomes was already captured by the customer's purchasing frequency and historical purchasing intervals. As the additional features would also require access to earlier purchase outcomes during inference, we decided not to include them in the final pipelines.
+
+\subsection{Preprocessing and alternative data treatments}
+
+\subsubsection{Preprocessing comparison}
+
+Across the 144 preprocessing configurations evaluated, we found that most changes had relatively little influence on predictive performance. Table \ref{tab:results-preprocessing-grid} compares the reference configuration of each model with its best and worst performing alternatives.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule
+Model & Reference & Best & Worst \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Classification (pooled F1)}} \\
+Tuned XGBoost & 0.75191 & 0.75191 & 0.75058 \\
+Tuned random forest & 0.75277 & 0.75282 & 0.75056 \\
+CatBoost & 0.74382 & 0.75198 & 0.73800 \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textit{Regression (RMSE in EUR)}} \\
+Tuned LightGBM & 1,935.42 & 1,935.42 & 1,967.21 \\
+LightGBM (Huber) & 1,999.58 & 1,996.61 & 2,014.14 \\
+Tuned random forest & 2,004.19 & 1,998.91 & 2,016.50 \\
+\bottomrule
+\end{tabularx}
+\caption{Reference, best and worst development scores across the 24 preprocessing configurations evaluated for each model.}
+\label{tab:results-preprocessing-grid}
+\end{table}
+
+CatBoost appeared to be more sensitive to the categorical representation than the other classifiers. Changing from ordinal to one-hot encoding increased its F1 from 0.74382 to 0.75198, although the corrected paired test did not indicate a significant difference (p = 0.25).
+
+For tuned XGBoost and tuned LightGBM, none of the alternatives improved upon their reference preprocessing configurations. We therefore retained the settings described in Section 3.2. The complete preprocessing comparison is recorded in the accompanying experiment outputs.
+
+In an earlier experiment, we also investigated whether numerical imputation was necessary at all, given that the estimators could handle missing values directly. Retaining missing values instead of using median imputation increased the random forest's forward F1 from 0.74448 to 0.74600, while LightGBM's RMSE increased from EUR~1,955.31 to EUR~1,967.11. Removing imputation also removed the associated missing-value indicators, so the comparison reflects both changes. Overall, these results gave us little reason to move away from median imputation.
+
+\subsubsection{Alternative imputation methods}
+
+We checked whether estimating missing values more accurately would make the final predictions better. We hid some known values and used similar purchases to estimate them. For the time since a customer's previous purchase, the mean absolute imputation error fell from 83.8 to 49.3 days when using three rounds of random forest proximity imputation instead of the median. Similarly, the error when estimating expenditure over the previous 365 days decreased from EUR~4,559 to EUR~2,686.
+
+However, these improvements did not consistently translate into better predictions of the target variables. The extended XGBoost configuration achieved a slightly higher forward F1 of 0.74924 compared with 0.74695 using the median, but this improvement reversed in the most recent validation fold. Both random forest and LightGBM performed better with median imputation on average.
+
+We also used multiple imputation by chained equations (MICE) to fill gaps using other columns. We made several versions of the data and averaged the models' predictions. For random forest, this increased forward F1 from 0.74448 to 0.74785, but reduced pooled F1 at the fixed threshold of 0.50 from 0.74462 to 0.74157. LightGBM performed almost identically under both approaches, with an RMSE of EUR~1,955.31 using the median and EUR~1,955.61 using multiple imputation.
+
+Further experiments with k-nearest neighbours and an iterative ExtraTrees imputer produced similarly small improvements for classification, while neither improved regression performance.
+
+An important consideration is that artificially hiding observed values does not necessarily reproduce the missingness encountered in the actual data. For instance, customers without purchasing history do not have a previous purchasing interval that can be recovered. Although the more elaborate imputation methods were better at estimating certain observed values, we found insufficient evidence that they improved the predictive models enough to justify the additional complexity.
+
+\subsubsection{Outlier treatment and anomaly scores}
+
+We investigated whether removing unusual training observations could help the models learn more general purchasing patterns. The results of removing different proportions of training observations using Isolation Forest are presented in Table \ref{tab:results-outlier-removal}.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
+\toprule
+Proportion removed & XGBoost F1 & LightGBM RMSE (EUR) \\
+\midrule
+0\% & 0.75191 & \textbf{1,935.42} \\
+1\% & 0.75248 & 1,943.04 \\
+2\% & \textbf{0.75280} & 1,944.15 \\
+5\% & 0.75120 & 1,981.15 \\
+10\% & 0.75116 & 1,985.69 \\
+\bottomrule
+\end{tabularx}
+\caption{Development performance after removing unusual training observations. Classification F1 is calculated at each configuration's pooled optimal threshold.}
+\label{tab:results-outlier-removal}
+\end{table}
+
+Removing 1\% or 2\% of the training observations resulted in a small increase in classification F1. However, neither improvement was statistically significant. For regression, performance deteriorated at every tested removal rate, with the largest increases in RMSE occurring when 5\% or 10\% of observations were removed.
+
+Interestingly, the observations identified as unusual by Isolation Forest were not necessarily those with particularly high expenditure. Among the 5\% of regression development observations identified as unusual, median expenditure was EUR~645, compared with EUR~970 for the remaining observations. Removing unusual purchases therefore also removes information about customers with more ordinary expenditure amounts.
+
+We also tested whether the model could use unusual purchases as a source of information. On an earlier version of the pipeline, we kept every purchase and added two scores, from Isolation Forest and Local Outlier Factor, to describe how much the purchase stood out. Average development RMSE fell from EUR~1,955.31 to EUR~1,945.90, although the two versions were nearly tied in the most recent fold. The classification models did not benefit from these additional features.
+
+The regression improvement was relatively small and was not reproduced when the anomaly scores were added to a subsequently refined LightGBM configuration. We therefore retained all usable training observations without including additional anomaly scores in the final pipelines.
+
+\subsection{Classification results}
+
+\subsubsection{Model comparison and hyperparameter optimisation}
+
+Table \ref{tab:results-classification-comparison} presents the results of the classification model comparison conducted towards the end of development. All evaluated models outperformed the baseline, which predicts that every customer will return. However, the differences between several of the tree-based models were relatively small.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+Model & \shortstack[r]{Mean fold F1\\at 0.43} & \shortstack[r]{Fold F1 SD\\at 0.43} & \shortstack[r]{Optimised\\pooled F1} & \shortstack[r]{Optimal\\threshold} \\
+\midrule
+Always-return baseline & 0.7116 & 0.0284 & 0.7121 & -- \\
+Logistic regression & 0.7319 & 0.0278 & 0.7341 & 0.43 \\
+Histogram gradient boosting & 0.7198 & 0.0171 & 0.7323 & 0.24 \\
+LightGBM & 0.7356 & 0.0166 & 0.7433 & 0.39 \\
+XGBoost & 0.7383 & 0.0149 & 0.7435 & 0.40 \\
+CatBoost & 0.7333 & 0.0096 & 0.7438 & 0.33 \\
+Random forest & 0.7522 & 0.0199 & 0.7530 & 0.42 \\
+Tuned random forest & 0.7517 & 0.0192 & 0.7528 & 0.42 \\
+Tuned XGBoost & 0.7515 & 0.0166 & 0.7519 & 0.43 \\
+Soft voting & 0.7526 & 0.0221 & \textbf{0.7548} & 0.44 \\
+\bottomrule
+\end{tabularx}
+\caption{Archived classification development results. The mean and sample standard deviation (SD) are calculated across the five fold F1 scores at 0.43. Optimised pooled F1 is calculated across all validation predictions at each candidate's own threshold.}
+\label{tab:results-classification-comparison}
+\end{table}
+
+Random forest performed particularly well without hyperparameter optimisation. Tuning its parameters did not lead to an improvement, despite increasing the number of trees from 300 to 508. For XGBoost, however, the optimised configuration achieved a pooled F1 of 0.7519 compared with 0.7435 for the original configuration.
+
+Interestingly, the selected XGBoost parameters resulted in considerably shallower trees, reducing the maximum depth from four to two. The learning rate was also reduced from 0.05 to 0.0107, while the number of trees increased from 200 to 565. The tuned model showed a smaller difference between training and validation performance, suggesting that the original model may have been unnecessarily complex for the available data.
+
+We also conducted a more focused hyperparameter search on an earlier version of the pipeline, keeping the tree depth, learning rate and number of trees unchanged. Adjusting the regularisation parameters and minimum child weight increased forward F1 from 0.7353 to 0.7469. Under this assessment procedure, the refined XGBoost also outperformed the random forest, which achieved 0.7445.
+
+Although this was an encouraging improvement, it was obtained using the earlier feature set and was not independently assessed on the holdout. The refined parameters were not incorporated into the final configuration.
+
+\subsubsection{Decision threshold}
+
+The model comparison illustrates the importance of choosing an appropriate classification threshold. Several models performed considerably better when their threshold was adjusted, particularly histogram gradient boosting and CatBoost.
+
+For the selected XGBoost configuration, we examined how precision and recall changed across different thresholds. Figure \ref{fig:results-classification-threshold} presents the results of this analysis using the predictions from the additional evaluation conducted on 9 December.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\linewidth]{Graphics/results_classification_threshold.pdf}
+\caption{Pooled development F1, precision and recall across all 91 thresholds in the additional 9 December evaluation. The inset shows pooled F1 around the selected threshold of 0.43.}
+\label{fig:results-classification-threshold}
+\end{figure}
+
+At the default threshold of 0.50, the model achieved a pooled F1 of 0.7402. Reducing the threshold to 0.43 increased F1 to 0.7492. Precision decreased from 0.720 to 0.681, while recall increased from 0.762 to 0.833. The model was therefore able to identify a larger proportion of actual returners at the expense of incorrectly classifying more non-returners.
+
+The optimal threshold varied between validation periods, ranging from 0.38 to 0.47 in this evaluation. This suggests that a threshold selected for one period may not necessarily be optimal for subsequent purchases. However, small adjustments around 0.43 had relatively little influence on pooled F1.
+
+Although the development predictions differed slightly from those obtained in the original evaluation, both runs identified 0.43 as the optimal pooled threshold. We therefore retained this value for the final classifier.
+
+\subsubsection{Alternative model families and ensembles}
+
+The highest pooled F1 in Table \ref{tab:results-classification-comparison} was obtained by averaging the predicted probabilities of random forest and tuned XGBoost. However, the improvement over tuned XGBoost alone was small, and the corrected paired test gave a p-value of 0.784.
+
+One possible explanation is that the two models make very similar prediction errors. We therefore examined whether combining XGBoost with models from different algorithm families could provide a greater improvement.
+
+\begin{table}[!htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{Ensemble F1} \\
+\cmidrule(l){4-5}
+Alternative model & \shortstack[r]{Individual\\F1} & \shortstack[r]{Residual\\correlation} & Equal weights & \shortstack[r]{2:1 weight\\for XGBoost} \\
+\midrule
+Random forest & 0.753 & 0.988 & 0.755 & 0.754 \\
+CatBoost & 0.744 & 0.963 & 0.749 & 0.752 \\
+Logistic regression & 0.735 & 0.949 & 0.748 & 0.752 \\
+SVM & 0.737 & 0.947 & 0.750 & 0.753 \\
+k-nearest neighbours & 0.742 & 0.958 & 0.752 & 0.753 \\
+Multilayer perceptron & 0.733 & 0.943 & 0.752 & 0.753 \\
+\bottomrule
+\end{tabularx}
+\caption{Recorded development results of the alternative model families and their combinations with tuned XGBoost (individual F1 of 0.752). Correlations are measured against tuned XGBoost. F1 uses pooled development predictions with each candidate's own optimised threshold.}
+\label{tab:results-classification-ensembles}
+\end{table}
+
+As expected, the prediction residuals of the non-tree-based models were generally less strongly correlated with those of XGBoost. Nevertheless, even the lowest correlation, obtained with the multilayer perceptron, was relatively high at 0.943.
+
+Increasing the weight assigned to XGBoost generally improved the ensembles involving weaker individual classifiers. However, none of these combinations outperformed the original combination of random forest and XGBoost. It appears that the greater diversity in prediction errors was not sufficient to compensate for the lower individual performance of the alternative models.
+
+\subsubsection{Final classifier selection}
+
+Although soft voting achieved the highest pooled development F1, the differences between the best-performing classifiers were relatively small. We also considered their performance across individual validation periods and the difference between training and validation F1.
+
+At the selected threshold of 0.43, tuned XGBoost achieved a mean F1 of 0.752 across the five development folds, with a standard deviation of 0.017. The earlier random forest achieved a similar mean F1 at its configured threshold of 0.41.
+
+The two models also performed similarly on the holdout, where XGBoost achieved an F1 of 0.787 and random forest achieved 0.788. However, XGBoost achieved a higher holdout ROC-AUC and showed a smaller difference between training and validation performance during development.
+
+Given the limited improvement obtained by combining the models, we preferred to retain a single classifier. Tuned XGBoost was therefore selected for the final classification pipeline.
+
+\subsection{Regression results}
+
+\subsubsection{Model comparison and hyperparameter optimisation}
+
+As with classification, we compared several regression algorithms against a simple baseline. In this case, the baseline predicts the mean expenditure of the training observations in each fold.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule
+Model & RMSE (EUR) & MAE (EUR) & R\textsuperscript{2} \\
+\midrule
+Training-mean baseline & 2,472.15 & 1,635.89 & -0.050 \\
+Ridge regression & 2,117.07 & 1,401.10 & 0.167 \\
+Histogram gradient boosting & 2,076.49 & 1,307.68 & 0.242 \\
+XGBoost & 2,061.07 & 1,295.73 & 0.247 \\
+CatBoost & 2,056.58 & 1,285.61 & 0.252 \\
+LightGBM & 2,030.78 & 1,283.00 & 0.271 \\
+Random forest & 2,015.55 & 1,281.36 & 0.288 \\
+Tuned random forest & 2,004.19 & 1,277.28 & 0.296 \\
+Tuned LightGBM & \textbf{1,935.42} & \textbf{1,243.67} & \textbf{0.336} \\
+\bottomrule
+\end{tabularx}
+\caption{Archived regression development results, averaged across the five validation folds and calculated using raw expenditure predictions.}
+\label{tab:results-regression-comparison}
+\end{table}
+
+Random forest performed best among the initial configurations. However, the improvement obtained through hyperparameter optimisation was considerably larger for LightGBM. In the December comparison, tuned LightGBM achieved an RMSE approximately EUR~95 lower than its original configuration.
+
+Compared with the baseline, the tuned model reduced RMSE by 21.7\% and MAE by 24.0\%. Nevertheless, the remaining prediction error was substantial, particularly considering that the median expenditure in the dataset was below EUR~1,000.
+
+A subsequent, more focused hyperparameter search on the earlier 49-feature pipeline reduced LightGBM's mean development RMSE from EUR~1,955.31 to EUR~1,946.81. However, its performance on the most recent validation fold deteriorated slightly, from EUR~1,658.92 to EUR~1,666.45. Given the limited improvement across development and the absence of a separate holdout assessment, these parameters were not incorporated into the final configuration.
+
+\subsubsection{Target transformations and alternative losses}
+
+Given the right-skewed distribution of expenditure, we investigated whether changing the objective function or transforming the target variable would improve regression performance.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule
+Objective & RMSE (EUR) & MAE (EUR) & R\textsuperscript{2} \\
+\midrule
+Squared error & \textbf{1,935.42} & 1,243.67 & \textbf{0.336} \\
+Huber & 1,999.58 & 1,249.00 & 0.294 \\
+Tweedie & 2,008.39 & 1,227.22 & 0.287 \\
+Gamma & 2,023.90 & \textbf{1,221.48} & 0.276 \\
+Squared error on log-transformed target & 2,184.30 & 1,286.25 & 0.151 \\
+\bottomrule
+\end{tabularx}
+\caption{Development performance of LightGBM using alternative objectives and target transformations, with the remaining model settings unchanged.}
+\label{tab:results-regression-losses}
+\end{table}
+
+Both Gamma and Tweedie reduced MAE but increased RMSE. The Gamma objective, for instance, reduced MAE by EUR~22 while increasing RMSE by EUR~88. Huber and the logarithmic target transformation performed worse on both metrics.
+
+The results suggest that reducing the influence of large expenditure values can improve predictions for some purchases, but comes at the expense of larger errors elsewhere. Since we selected RMSE as our primary evaluation metric, we retained the squared-error objective on the original expenditure amounts.
+
+\subsubsection{Understanding the training-validation gap}
+
+One concern during regression development was the considerable difference between training and validation performance. Tuned LightGBM achieved a mean training RMSE of EUR~1,160.70, compared with EUR~1,935.42 on validation.
+
+Interestingly, a similar difference was also present in the baseline. Predicting the mean of the training observations resulted in a training RMSE of EUR~1,935.37 and a validation RMSE of EUR~2,472.15. Since this baseline only estimates a single value, we examined whether changes in the expenditure distribution over time could partly explain the observed difference.
+
+Table~\ref{tab:results-temporal-spend} in Appendix~\ref{app:validation-boundaries} gives the fold-level statistics. In every fold, the validation observations had both a higher standard deviation and a higher 95th percentile than the corresponding training observations. The models were therefore evaluated on periods in which expenditure was more variable than in the data on which they were trained. This makes it difficult to attribute the entire training-validation gap to overfitting.
+
+To investigate the influence of model complexity more directly, we compared several LightGBM configurations with different numbers of trees, leaves and minimum observations per leaf.
+
+As shown in Figure \ref{fig:results-regression-complexity}, increasing the number of trees from 350 to 1,000 reduced training RMSE from EUR~1,161 to EUR~856, while validation RMSE increased to EUR~1,970. Increasing the number of leaves to 63 and reducing the minimum number of observations per leaf to 10 further reduced training RMSE to EUR~487, but increased validation RMSE to approximately EUR~2,000.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\linewidth]{Graphics/results_regression_complexity.pdf}
+\caption{Mean training and validation RMSE across the archived complexity experiment. Each horizontal line connects the two scores for one configuration. The vertical line marks the selected validation RMSE. Some configurations vary more than one complexity parameter.}
+\label{fig:results-regression-complexity}
+\end{figure}
+
+Conversely, restricting the model to four leaves and requiring at least 100 observations per leaf increased validation RMSE only slightly, to EUR~1,947.
+
+While the changing expenditure distribution partly explains the difference between training and validation error, the complexity experiments indicate that increasing the model's capacity beyond the selected configuration also leads to overfitting. Reducing complexity further, however, did not improve validation performance.
+
+\subsubsection{High-spending observations}
+
+Given the larger expenditure values encountered during validation, we investigated how much of the regression error could be attributed to particularly high-spending observations.
+
+Among the 2,214 pooled development validation predictions, the highest-spending 1\% (22 observations), 5\% (110 observations) and 10\% (221 observations) accounted for 21.4\%, 50.8\% and 65.4\% of total squared prediction error, respectively. For the highest-spending 5\%, average actual expenditure was EUR~9,611, while average predicted expenditure was only EUR~3,968.
+
+When these observations were excluded from the error calculation, pooled RMSE decreased from EUR~1,942 to EUR~1,398. This does not represent an improvement in the model itself, but illustrates how strongly the overall RMSE is influenced by a relatively small proportion of the data.
+
+The problem was therefore not simply that high expenditure values were more difficult to predict. The model also systematically underestimated expenditure for these observations. We investigated whether alternative training procedures could reduce this problem.
+
+\subsubsection{Attempts to improve regression performance}
+
+We initially considered whether the largest expenditure values were making it difficult for the model to learn more general purchasing patterns. We tested both removing observations above certain expenditure percentiles and retaining these observations while capping their target values.
+
+We also considered the opposite approach, in which separate regression models were trained for high-spending observations and those with more moderate expenditure. Finally, given the observed changes in expenditure over time, we investigated whether assigning greater weight to more recent training observations would improve predictions.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule
+Configuration & RMSE (EUR) & MAE (EUR) & Top 5\% bias (EUR) \\
+\midrule
+Tuned LightGBM reference & \textbf{1,935.32} & \textbf{1,242.95} & \textbf{-5,789} \\
+Remove top 1\% & 1,996.08 & 1,255.56 & -6,231 \\
+Remove top 5\% & 2,153.73 & 1,298.24 & -6,988 \\
+Cap at 99th percentile & 1,955.39 & 1,253.54 & -5,935 \\
+Cap at 95th percentile & 2,032.43 & 1,271.44 & -6,403 \\
+Separate top 10\%, soft assignment & 2,011.18 & 1,254.26 & -6,233 \\
+Separate top 10\%, hard assignment & 2,195.71 & 1,314.21 & -6,710 \\
+Separate top 5\%, soft assignment & 2,042.37 & 1,267.23 & -6,381 \\
+Recency weighting, 1-year half-life & 1,977.46 & 1,264.22 & -5,941 \\
+Recency weighting, 2-year half-life & 1,957.54 & 1,253.81 & -5,898 \\
+Recency weighting, 4-year half-life & 1,958.05 & 1,250.23 & -5,892 \\
+\bottomrule
+\end{tabularx}
+\caption{Development performance of alternative regression training procedures. Bias represents the mean difference between predicted and actual expenditure among the highest-spending 5\% of observations within each validation fold, averaged across folds.}
+\label{tab:results-regression-alternatives}
+\end{table}
+
+Removing the highest-spending observations from training substantially increased RMSE. In particular, removing the top 5\% increased RMSE by more than EUR~200 and resulted in worse performance across all five validation folds. Capping the expenditure values instead of removing the observations had a smaller negative effect, but neither approach improved upon the reference model.
+
+These results indicate that, despite being difficult to predict, high-spending observations contain useful information for the model. Reducing their influence during training further increased the underestimation of large expenditure values.
+
+The results of the separate high-spender models were also somewhat unexpected. The classifier used to identify observations belonging to the highest-spending 10\% achieved a ROC-AUC of 0.852. This suggests that there was sufficient information to identify potential high spenders to some extent. Nevertheless, using this classifier to combine two separate regression models resulted in worse expenditure predictions. Identifying customers who are likely to spend more was therefore not sufficient to estimate how much they would spend.
+
+Assigning greater weight to more recent observations also failed to improve upon the reference configuration. Although the expenditure distribution changed over time, the older training observations still appeared to contribute useful information.
+
+\subsubsection{Regression ensembles and final model selection}
+
+As with classification, we investigated whether combining predictions from different regression models could reduce the overall prediction error.
+
+None of the combinations improved upon tuned LightGBM in this comparison (Table~\ref{tab:results-regression-ensembles} in Appendix~\ref{app:tuning-settings}).
+
+However, in an earlier experiment using the smaller feature set, combining the refined LightGBM model with random forest produced an RMSE of EUR~1,940.89, compared with EUR~1,946.81 for the refined LightGBM alone. This was obtained by assigning 75\% of the weight to LightGBM.
+
+The improvement did not extend to the most recent validation fold. Furthermore, the residual correlation between the two models was approximately 0.97, indicating that their prediction errors were largely similar. Estimating the ensemble weights using earlier validation predictions also failed to improve upon the original LightGBM configuration.
+
+We therefore retained tuned LightGBM as the final point regression model. While the additional experiments helped us better understand the remaining prediction errors, none provided a sufficiently consistent improvement to justify replacing the selected configuration.
+
 \subsection{Final holdout and error analysis}
-\placeholder{Present frozen-model holdout metrics, classification confusion matrix and regression residuals. Discuss temporal changes, new versus returning customers and end-to-end spend errors if measured.}
+
+\subsubsection{Final predictive performance}
+
+We evaluated the selected model configurations on the most recent purchases in the labelled dataset. Holdout results had also been examined for several configurations during development. Table \ref{tab:results-final-performance} presents the results of the original assessment alongside those of the additional evaluation conducted on 9 December.
+
+\begin{table}[!htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Development} & \multicolumn{2}{c}{Holdout} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Model & Archived & 9 December & Archived & 9 December \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Classification (F1)}} \\
+Always-return baseline & 0.712 & 0.712 & 0.753 & 0.753 \\
+Tuned XGBoost & 0.752 & 0.749 & 0.787 & 0.787 \\
+\addlinespace
+\multicolumn{5}{@{}l}{\textit{Regression (RMSE in EUR)}} \\
+Training-mean baseline & 2,472.15 & 2,472.15 & 3,289.41 & 3,289.41 \\
+Tuned LightGBM & 1,935.42 & 1,942.60 & 2,539.57 & 2,539.57 \\
+\bottomrule
+\end{tabularx}
+\caption{Development and holdout performance of the selected models and their baselines. Development scores are averaged across the five validation folds. Classification uses 0.43 throughout. The original regression assessment uses raw predictions, while the additional evaluation clips negative predictions to zero and rounds them to cents.}
+\label{tab:results-final-performance}
+\end{table}
+
+\begin{samepage}
+Despite small differences in development performance, both evaluations produced almost identical aggregate holdout scores. The following analysis uses the predictions obtained during the additional evaluation.
+\par
+\end{samepage}
+
+At the selected threshold of 0.43, XGBoost achieved a holdout precision of 0.756, recall of 0.821 and ROC-AUC of 0.812. LightGBM achieved an MAE of EUR~1,258 and an R\textsuperscript{2} of 0.396, reducing holdout RMSE by approximately 22.8\% compared with the baseline.
+
+\begin{samepage}
+Although classification F1 increased between development and holdout, the proportion of actual returners also increased, from 55.3\% among the pooled validation observations to 60.4\% on the holdout. This partly explains the higher F1, as demonstrated by the corresponding increase in the always-return baseline. In fact, the difference in pooled F1 between XGBoost and the baseline decreased slightly, from 0.037 to 0.034.
+\par
+\end{samepage}
+
+The regression RMSE, on the other hand, increased considerably for both LightGBM and the baseline. We examine this difference in more detail in Section 4.5.4.
+
+\subsubsection{Classification errors}
+
+Figure \ref{fig:results-classification-confusion} presents the confusion matrix for tuned XGBoost on the 1,294 holdout observations in the 9 December evaluation.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.55\linewidth]{Graphics/results_classification_confusion.pdf}
+\caption{Confusion matrix for tuned XGBoost on the 1,294 holdout purchases in the 9 December evaluation at the configured threshold of 0.43. Cells show counts and percentages within each actual outcome.}
+\label{fig:results-classification-confusion}
+\end{figure}
+
+Of the 781 purchases followed by another purchase within 90 days, 641 were correctly identified. However, the model also predicted a return for 207 purchases that were not followed by another purchase. The remaining 140 actual returners were incorrectly classified as non-returning.
+
+We examined whether these errors primarily occurred among observations with predicted probabilities close to the decision threshold. Among holdout observations within 0.05 of the threshold, 43.6\% were incorrectly classified, compared with 19.8\% among observations at least 0.10 away from it.
+
+Nevertheless, approximately half of all holdout classification errors occurred in the latter group. Adjusting the decision threshold would therefore only address part of the remaining classification error.
+
+The predicted probabilities of returners and non-returners also showed considerable overlap. On the holdout, the median predicted return probability was 0.699 for actual returners and 0.381 for non-returners. Although the model generally assigned higher probabilities to customers who returned, the two groups could not be separated reliably using a single threshold.
+
+\subsubsection{First-time versus existing customers}
+
+As observed during the data exploration in Section 2, customers making their first recorded purchase were considerably less likely to return than customers with purchasing history. We therefore examined whether the classifier also performed differently for these two groups.
+
+\begin{table}[!htbp]
+\centering\small
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Sample & Purchase history & Observations & \shortstack[r]{Return\\rate} & Recall & F1 & ROC-AUC \\
+\midrule
+Development & First purchase & 326 & 27.0\% & 0.602 & 0.453 & 0.624 \\
+Development & With history & 3,861 & 57.7\% & 0.842 & 0.763 & 0.776 \\
+Holdout & First purchase & 44 & 27.3\% & 0.000 & 0.000 & 0.711 \\
+Holdout & With history & 1,250 & 61.5\% & 0.834 & 0.793 & 0.810 \\
+\bottomrule
+\end{tabular}
+\caption{Classification performance by purchasing history in the additional evaluation, using the configured threshold of 0.43. Development metrics are calculated over the pooled validation predictions.}
+\label{tab:results-customer-subgroups}
+\end{table}
+
+The difference in performance was particularly apparent on the holdout. Of the 44 first-purchase observations, only one was classified as returning, although 12 were actually followed by another purchase. None of these 12 returners was correctly identified.
+
+Interestingly, the ROC-AUC for this group was 0.711, suggesting that the predicted probabilities still contained some useful information, despite the poor performance at the selected threshold. However, given the small number of first purchases in the holdout, it is difficult to establish how representative this result is.
+
+It is also important to distinguish customers making their first purchase from customers who were not present in the training data. Of the 145 holdout purchases associated with previously unseen customers, 101 already contained purchasing history. For these 101 observations, the classifier achieved an F1 of 0.715. The absence of purchasing history therefore appears to be a more substantial problem than simply encountering an unfamiliar customer.
+
+During development, we investigated whether first purchases would benefit from a separate classification model. Using an earlier version of the pipeline, we trained a logistic regression model exclusively on first-purchase observations, excluding the historical purchasing variables. We tested both replacing the ordinary random forest predictions and averaging the probabilities of the two models for these observations.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
+\toprule
+Configuration & First-purchase F1 & Overall F1 \\
+\midrule
+Ordinary random forest & \textbf{0.437} & \textbf{0.744} \\
+Equal-weight probability blend & 0.383 & 0.737 \\
+Separate logistic regression & 0.384 & 0.737 \\
+\bottomrule
+\end{tabularx}
+\caption{Pooled forward F1 of the historical first-purchase experiment, using 326 first-purchase observations and 4,187 observations overall. Thresholds were selected for the complete classification system rather than separately for first purchases.}
+\label{tab:results-cold-start}
+\end{table}
+
+\begin{samepage}
+Neither approach improved performance for first purchases, and both slightly reduced overall F1. Although these experiments used the earlier random forest rather than the final XGBoost configuration, they provided little evidence in favour of introducing a separate model.
+\par
+\end{samepage}
+
+For regression, the absolute prediction errors were lower among first-purchase observations, but these observations also had substantially lower subsequent expenditure. Only ten first purchases in the holdout had observed expenditure, making it difficult to draw meaningful conclusions about regression performance for this group.
+
+\subsubsection{Regression errors}
+
+The analysis in Section 4.4 showed that high-spending observations accounted for approximately half of the squared regression error during development. This problem became more apparent on the holdout.
+
+The mean expenditure increased from EUR~1,838 in the complete development sample to EUR~2,206 on the holdout. More importantly, the standard deviation increased from EUR~2,331 to EUR~3,271, while the 99th percentile increased from EUR~11,228 to EUR~17,939.
+
+Although holdout RMSE was considerably higher than during development, MAE increased only slightly in the additional evaluation. The median absolute error actually decreased from EUR~790 to EUR~677. This suggests that the increase in RMSE was largely concentrated among a relatively small number of observations rather than reflecting a general deterioration in predictions.
+
+To examine this further, we divided the holdout observations into groups according to their actual expenditure (Table~\ref{tab:results-holdout-spend-bands} in Appendix~\ref{app:error-cases}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\linewidth]{Graphics/results_regression_holdout_errors.pdf}
+\caption{Conditional expenditure errors on all 692 holdout observations in the 9 December evaluation. Panel A compares actual expenditure with delivered predictions. Panel B shows the share of total squared error by holdout expenditure percentile band.}
+\label{fig:results-regression-holdout-errors}
+\end{figure}
+
+The 35 highest-spending observations accounted for 74.2\% of the total squared prediction error. Their average predicted expenditure was EUR~5,596, compared with an actual average of EUR~13,141.
+
+However, the model did not consistently underestimate expenditure across the entire dataset. Among the lower half of the expenditure distribution, average predicted expenditure was more than twice the actual average. Figure \ref{fig:results-regression-holdout-errors} illustrates this tendency for predictions to concentrate around more moderate expenditure values.
+
+The largest observed expenditure on the holdout was EUR~25,654, whereas the highest predicted amount was EUR~8,857. The model was therefore unable to reproduce the full range of observed expenditure.
+
+These results also help explain why the alternative regression procedures investigated in Section 4.4 provided limited improvements. Although purchasing history contains information about a customer's usual expenditure, it appears to be considerably more difficult to predict unusually large deviations from that behaviour.
+
+\subsubsection{Combined prediction errors}
+
+The regression results presented so far are calculated independently of the classifier. In practice, however, expenditure is only predicted for purchases classified as returning.
+
+To examine the consequences of this, we applied the classification decision to the expenditure predictions in the additional holdout evaluation. Among the 140 actual returners incorrectly classified as non-returning, 126 had known subsequent expenditure, totalling EUR~75,110. The expenditure of the remaining 14 was unknown.
+
+Conversely, the regression model estimated a combined expenditure of EUR~340,120 for the 207 non-returners incorrectly classified as returning.
+
+These amounts are not captured by the conditional regression RMSE. They illustrate that the reliability of the expenditure forecasts depends on the classification model as well as the regression model. A complete assessment of the combined predictions is further complicated by the missing expenditure labels among actual returners. We therefore retain the separate evaluation metrics and consider this analysis an indication of the additional errors introduced when combining the two models.
+
 \subsection{Kaggle submission and business interpretation}
-\placeholder{Record the final submitted file/version, verified competition score and metric if available. Explain practical implications without assuming predictive relationships are causal.}
+
+The final classification pipeline uses tuned XGBoost with a threshold of 0.43. The model was refitted on all eligible training observations. The archived export contains 739 predicted returns out of the 986 test purchases. The group reported a public Kaggle F1 score of 0.80295.
+
+From a business perspective, the predicted return probabilities could help the company decide which customers to contact. However, the results for first-time customers show that these predictions are less reliable when little purchasing history is available.
+
+The expenditure predictions could similarly help the company identify customers with greater spending potential. Given the large errors observed for high-spending customers, we believe that a range of plausible expenditure values would be more informative than a single estimate. We investigate this in the following section, alongside the factors influencing the individual model predictions.
+\par
+\endgroup
