@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.5.5)  6 DEC 2026 18:56
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.5.5)  10 DEC 2026 16:05
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1622,73 +1622,200 @@ LaTeX Font Info:    Font shape `OT1/ntxtt/m/n' will be
 
 [1
 
-]) (./Chapters/Body.tex
+]
+LaTeX Font Info:    Font shape `OT1/ntxtlf/m/n' will be
+(Font)              scaled to size 8.8pt on input line 32.
+LaTeX Font Info:    Font shape `OT1/ntxtlf/m/n' will be
+(Font)              scaled to size 6.6pt on input line 32.
+) (./Chapters/Body.tex
 
 [2]
+
+[3]
+LaTeX Font Info:    Font shape `OT1/minntx/m/n' will be
+(Font)              scaled to size 10.95pt on input line 15.
+LaTeX Font Info:    Font shape `OT1/minntx/m/n' will be
+(Font)              scaled to size 8.0pt on input line 15.
+LaTeX Font Info:    Font shape `OT1/minntx/m/n' will be
+(Font)              scaled to size 6.1pt on input line 15.
+LaTeX Font Info:    Font shape `OML/ntxmi/m/it' will be
+(Font)              scaled to size 10.95pt on input line 15.
+LaTeX Font Info:    Font shape `OML/ntxmi/m/it' will be
+(Font)              scaled to size 8.0pt on input line 15.
+LaTeX Font Info:    Font shape `OML/ntxmi/m/it' will be
+(Font)              scaled to size 6.1pt on input line 15.
+LaTeX Font Info:    Font shape `LMS/ntxsy/m/n' will be
+(Font)              scaled to size 10.95pt on input line 15.
+LaTeX Font Info:    Font shape `LMS/ntxsy/m/n' will be
+(Font)              scaled to size 8.0pt on input line 15.
+LaTeX Font Info:    Font shape `LMS/ntxsy/m/n' will be
+(Font)              scaled to size 6.1pt on input line 15.
+LaTeX Font Info:    Font shape `LMX/ntxexx/m/n' will be
+(Font)              scaled to size 10.95pt on input line 15.
+LaTeX Font Info:    Font shape `LMX/ntxexx/m/n' will be
+(Font)              scaled to size 8.0pt on input line 15.
+LaTeX Font Info:    Font shape `LMX/ntxexx/m/n' will be
+(Font)              scaled to size 6.1pt on input line 15.
+LaTeX Font Info:    Font shape `U/ntxmia/m/it' will be
+(Font)              scaled to size 10.95pt on input line 15.
+LaTeX Font Info:    Font shape `U/ntxmia/m/it' will be
+(Font)              scaled to size 8.0pt on input line 15.
+LaTeX Font Info:    Font shape `U/ntxmia/m/it' will be
+(Font)              scaled to size 6.1pt on input line 15.
+LaTeX Font Info:    Font shape `U/ntxsym/m/n' will be
+(Font)              scaled to size 10.95pt on input line 15.
+LaTeX Font Info:    Font shape `U/ntxsym/m/n' will be
+(Font)              scaled to size 8.0pt on input line 15.
+LaTeX Font Info:    Font shape `U/ntxsym/m/n' will be
+(Font)              scaled to size 6.1pt on input line 15.
+LaTeX Font Info:    Font shape `U/ntxsyc/m/n' will be
+(Font)              scaled to size 10.95pt on input line 15.
+LaTeX Font Info:    Font shape `U/ntxsyc/m/n' will be
+(Font)              scaled to size 8.0pt on input line 15.
+LaTeX Font Info:    Font shape `U/ntxsyc/m/n' will be
+(Font)              scaled to size 6.1pt on input line 15.
+LaTeX Font Info:    Font shape `U/ntxexa/m/n' will be
+(Font)              scaled to size 10.95pt on input line 15.
+LaTeX Font Info:    Font shape `U/ntxexa/m/n' will be
+(Font)              scaled to size 8.0pt on input line 15.
+LaTeX Font Info:    Font shape `U/ntxexa/m/n' will be
+(Font)              scaled to size 6.1pt on input line 15.
+LaTeX Font Info:    Font shape `OT1/ntxtt/m/n' will be
+(Font)              scaled to size 10.95pt on input line 19.
+
+Underfull \hbox (badness 1810) in paragraph at lines 21--22
+[]|\OT1/minntx/m/n/10.95 One re-cord per cus-tomer; at-trib-utes joined us-ing
+ []
+
 LaTeX Font Info:    Font shape `OT1/ntxtlf/m/n' will be
-(Font)              scaled to size 10.0pt on input line 19.
+(Font)              scaled to size 10.0pt on input line 24.
 
 
-[3
+[4
 
 ]
+<Graphics/spend_distribution.pdf, id=192, 444.4605pt x 174.8934pt>
+File: Graphics/spend_distribution.pdf Graphic file (type pdf)
+<use Graphics/spend_distribution.pdf>
+Package pdftex.def Info: Graphics/spend_distribution.pdf  used on input line 41
+.
+(pdftex.def)             Requested size: 443.9066pt x 174.68214pt.
 LaTeX Font Info:    Font shape `OT1/ntxtlf/m/it' will be
-(Font)              scaled to size 10.0pt on input line 73.
-) (./Chapters/methodology.tex
-
-[4]
-
-[5]
-LaTeX Font Info:    Font shape `OT1/ntxtlf/m/n' will be
-(Font)              scaled to size 8.8pt on input line 11.
-LaTeX Font Info:    Font shape `OT1/ntxtlf/m/n' will be
-(Font)              scaled to size 6.6pt on input line 11.
+(Font)              scaled to size 10.0pt on input line 42.
+LaTeX Font Info:    Font shape `OT1/ntxtlf/b/n' will be
+(Font)              scaled to size 10.95pt on input line 56.
 
 
-[6
+[5 <./Graphics/spend_distribution.pdf>]
 
-]
+[6]
+Underfull \hbox (badness 3746) in paragraph at lines 122--122
+[]|\OT1/minntx/m/n/10.95 Missing or in-con-sist-ent his-tor-ical
+ []
+
+
 
 [7]
 
 [8]
+<Graphics/historical_windows.pdf, id=220, 444.4605pt x 173.448pt>
+File: Graphics/historical_windows.pdf Graphic file (type pdf)
+<use Graphics/historical_windows.pdf>
+Package pdftex.def Info: Graphics/historical_windows.pdf  used on input line 16
+0.
+(pdftex.def)             Requested size: 443.9066pt x 173.23848pt.
+
 
 [9]
-
-[10]
-LaTeX Font Info:    Trying to load font information for TS1+ntxtlf on input lin
-e 114.
- (/usr/local/texlive/2025/texmf-dist/tex/latex/newtx/ts1ntxtlf.fd
-File: ts1ntxtlf.fd 2015/01/18 v1.0 fd file for TS1/ntxtlf
-)
-LaTeX Font Info:    Font shape `TS1/ntxtlf/m/n' will be
-(Font)              scaled to size 12.0pt on input line 114.
+Underfull \hbox (badness 1024) in paragraph at lines 184--184
+[]|\OT1/minntx/m/n/10.95 Non-overlapping his-tor-ical win-
+ []
 
 
-[11{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/tex-gyre/q-ts1.enc}])
-(./Chapters/Results.tex
+
+[10 <./Graphics/historical_windows.pdf>]
+
+[11]) (./Chapters/methodology.tex
 
 [12]
 
 [13
 
+]
+<Graphics/temporal_assessment.pdf, id=276, 444.4605pt x 247.88611pt>
+File: Graphics/temporal_assessment.pdf Graphic file (type pdf)
+<use Graphics/temporal_assessment.pdf>
+Package pdftex.def Info: Graphics/temporal_assessment.pdf  used on input line 5
+6.
+(pdftex.def)             Requested size: 443.9066pt x 247.58667pt.
+
+
+[14 <./Graphics/temporal_assessment.pdf>]
+
+[15]
+
+[16]
+
+[17]
+
+[18]
+
+[19]
+
+[20]
+
+[21]
+LaTeX Font Info:    Trying to load font information for TS1+ntxtlf on input lin
+e 266.
+ (/usr/local/texlive/2025/texmf-dist/tex/latex/newtx/ts1ntxtlf.fd
+File: ts1ntxtlf.fd 2015/01/18 v1.0 fd file for TS1/ntxtlf
+)
+LaTeX Font Info:    Font shape `TS1/ntxtlf/m/n' will be
+(Font)              scaled to size 12.0pt on input line 266.
+
+
+[22{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/tex-gyre/q-ts1.enc}]
+
+[23]
+<Graphics/combined_prediction_pipeline.pdf, id=351, 444.4605pt x 277.51682pt>
+File: Graphics/combined_prediction_pipeline.pdf Graphic file (type pdf)
+<use Graphics/combined_prediction_pipeline.pdf>
+Package pdftex.def Info: Graphics/combined_prediction_pipeline.pdf  used on inp
+ut line 385.
+(pdftex.def)             Requested size: 443.9066pt x 277.1816pt.
+
+
+[24]) (./Chapters/Results.tex
+
+[25 <./Graphics/combined_prediction_pipeline.pdf>]
+
+[26
+
 ]) (./Chapters/Explainability.tex
 
-[14]) (./Chapters/Deployment.tex
+[27]) (./Chapters/Deployment.tex
 
-[15
+[28
 
-]) (./Chapters/Limitations.tex
+]
 
-[16
+[29
 
-]) (./Chapters/Conclusion.tex
+]
 
-[17
+[30]
+
+[31]
+
+[32]) (./Chapters/Limitations.tex
+
+[33]) (./Chapters/Conclusion.tex
+
+[34
 
 ])
 
-[18
+[35
 
 ]
 LaTeX Font Info:    Trying to load font information for OMS+ntxtt on input line
@@ -1705,12 +1832,9 @@ LaTeX Warning: Empty bibliography on input line 57.
 
 
 
-[19
+[36
 
 ] (./Chapters/appendix.tex
-LaTeX Font Info:    Font shape `OT1/ntxtlf/b/n' will be
-(Font)              scaled to size 10.95pt on input line 24.
-
 Underfull \hbox (badness 10000) in paragraph at lines 39--39
 []|\OT1/ntxtt/m/n/10.95 invoice[]count[]current[]
  []
@@ -1720,13 +1844,13 @@ Underfull \hbox (badness 10000) in paragraph at lines 50--50
 []|\OT1/ntxtt/m/n/10.95 days[]since[]previous[]
  []
 
-[20
+[37
 
-] [21] [22] [23])
+] [38] [39] [40])
 
-[24]
+[41]
 
-[25] (./main.aux)
+[42] (./main.aux)
  ***********
 LaTeX2e <2024-11-01> patch level 2
 L3 programming layer <2020/03/25>
@@ -1740,11 +1864,11 @@ Package logreq Info: Writing requests to 'main.run.xml'.
 
  ) 
 Here is how much of TeX's memory you used:
- 46080 strings out of 473190
- 1007328 string characters out of 5715801
- 2071784 words of memory out of 5000000
- 68504 multiletter control sequences out of 15000+600000
- 610995 words of font info for 137 fonts, out of 8000000 for 9000
+ 46197 strings out of 473190
+ 1009868 string characters out of 5715801
+ 2074711 words of memory out of 5000000
+ 68569 multiletter control sequences out of 15000+600000
+ 612735 words of font info for 141 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  101i,13n,165p,1197b,8866s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2025/texmf-dist/fonts/type1/public/newtx/NewTXMI.pfb></us
@@ -1752,16 +1876,15 @@ r/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr
 /local/texlive/2025/texmf-dist/fonts/type1/public/tex-gyre/qtmr.pfb></usr/local
 /texlive/2025/texmf-dist/fonts/type1/public/newtx/txexs.pfb></usr/local/texlive
 /2025/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb></usr/local/texlive/2025/t
-exmf-dist/fonts/type1/public/newtx/txsym.pfb></usr/local/texlive/2025/texmf-dis
-t/fonts/type1/public/newtx/txsys.pfb></usr/local/texlive/2025/texmf-dist/fonts/
-type1/public/txfonts/txtt.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/p
-ublic/newtx/ztmb.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/new
-tx/ztmr.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/newtx/ztmri.
-pfb>
-Output written on main.pdf (29 pages, 236529 bytes).
+exmf-dist/fonts/type1/public/newtx/txsys.pfb></usr/local/texlive/2025/texmf-dis
+t/fonts/type1/public/txfonts/txtt.pfb></usr/local/texlive/2025/texmf-dist/fonts
+/type1/public/newtx/ztmb.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/pu
+blic/newtx/ztmr.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/newt
+x/ztmri.pfb>
+Output written on main.pdf (46 pages, 333018 bytes).
 PDF statistics:
- 494 PDF objects out of 1000 (max. 8388607)
- 436 compressed objects within 5 object streams
- 93 named destinations out of 1000 (max. 500000)
- 445 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 763 PDF objects out of 1000 (max. 8388607)
+ 647 compressed objects within 7 object streams
+ 141 named destinations out of 1000 (max. 500000)
+ 585 words of extra memory for PDF output out of 10000 (max. 10000000)
 
