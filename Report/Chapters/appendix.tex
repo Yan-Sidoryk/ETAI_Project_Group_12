@@ -100,7 +100,48 @@ The submission values are example predictions, not observed test outcomes. Both 
 \subsection{Full experiment and tuning results}
 \placeholder{Reference or include complete comparison tables, preprocessing grids, Optuna search ranges and trial summaries. Keep the main report focused on decisions.}
 \subsection{Feature definitions and cleaning rules}
-\placeholder{Include a compact feature dictionary, formulas, rule thresholds and before/after audit counts. Identify diagnostic-only checks and any remaining violations.}
+\label{app:feature-definitions}
+The definitions below follow \texttt{src/features.py}. All inputs describe the current purchase or supplied prior history. Ratios with zero denominators and calculations with missing inputs remain missing. The first-purchase indicator is one only when the supplied prior count equals zero; a missing count does not satisfy this condition.
+
+\begingroup\footnotesize
+\begin{longtable}{@{}p{0.40\linewidth}p{0.56\linewidth}@{}}
+\caption{Definitions of the 22 engineered features.}\label{tab:feature-definitions}\\
+\toprule
+Variable & Definition \\
+\midrule
+\endfirsthead
+\toprule
+Variable & Definition \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{overdue\_ratio} & Days since previous purchase / mean historical gap. \\
+\texttt{days\_overdue} & Days since previous purchase minus mean historical gap. \\
+\texttt{purchase\_rate} & Prior purchase count / customer tenure in days. \\
+\texttt{gap\_regularity} & Standard deviation / mean of historical purchase gaps. \\
+\texttt{spend\_trend\_90d} & $4 \times$ 90-day spend / 365-day spend. \\
+\texttt{count\_trend\_90d} & 90-day purchase count / 365-day purchase count. \\
+\texttt{recent\_share} & 365-day spend / total prior spend. \\
+\texttt{spend\_30\_90d} & 90-day spend minus 30-day spend. \\
+\texttt{spend\_90\_180d} & 180-day spend minus 90-day spend. \\
+\texttt{spend\_180\_365d} & 365-day spend minus 180-day spend. \\
+\texttt{purchase\_count\_30\_90d} & 90-day count minus 30-day count. \\
+\texttt{purchase\_count\_90\_180d} & 180-day count minus 90-day count. \\
+\texttt{purchase\_count\_180\_365d} & 365-day count minus 180-day count. \\
+\texttt{value\_vs\_usual} & Current \texttt{Total a Pagar} / historical mean purchase value. \\
+\texttt{value\_variability} & Standard deviation / mean of historical purchase values. \\
+\texttt{value\_per\_line} & \texttt{Total Liquido} / \texttt{N\_ Detalhes}. \\
+\texttt{margin\_rate} & (\texttt{Total Liquido} $-$ \texttt{Custo}) / \texttt{Total Liquido}. \\
+\texttt{discount\_rate} & (\texttt{Total Desc\_ Global} $+$ \texttt{Total Desc\_ Linha}) / \texttt{Total Bruto}. \\
+\texttt{shipping\_rate} & \texttt{Total Portes} / \texttt{Total Liquido}. \\
+\texttt{tax\_rate} & \texttt{Total Imp\_} / \texttt{Total Liquido}. \\
+\texttt{is\_first\_purchase} & Indicator that \texttt{prior\_purchase\_count} equals zero. \\
+\texttt{purchase\_month} & Calendar month extracted from \texttt{purchase\_date} (1--12). \\
+\end{longtable}
+\endgroup
+
+Cleaning thresholds and repair order are specified in \texttt{diagnosis.yaml}: placeholders of at least $10^8$ in historical mean value and annual spend are removed; sign corrections precede inclusive range checks, cross-field consistency checks and mean reconstruction. Spend--total and mean consistency checks allow EUR 0.01; the diagnostic net--gross check allows EUR 0.02. Checks without a repair action are diagnostic only. Section~\ref{sec:cleaning} reports the observed changes and remaining violations.
 \subsection{Validation boundaries and configuration}
 \placeholder{Record fold/holdout date ranges, row counts, selected configuration, seed and reproducibility identifiers.}
 \subsection{Additional explanations and error cases}
