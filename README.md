@@ -491,8 +491,10 @@ score to beat. The best parameters are stored in `config.yaml` as `<name>_tuned`
 - **Other model families and voting** ([notebook 04](notebooks/04_model_families.ipynb)). Soft voting only helps when
   its members make different mistakes. MLP, SVM, logistic regression and kNN do err a little differently from XGBoost
   (residual correlation 0.94-0.95, against 0.99 for the random forest), but they are about 0.015 F1 weaker, so every
-  vote stays within 0.003 F1 of XGBoost alone, none significantly. Seven models of four families reach 0.733-0.753 F1
+  vote stays within 0.003 F1 of XGBoost alone, none significantly. Seven models of five families reach 0.733-0.753 F1
   and make nearly the same mistakes: the limit is the information in the features, not the algorithm.
+  The neural network does not overfit (train-validation gap 0.005) but misses structure: even on its own training
+  rows it scores below XGBoost on validation, and quantile-scaling its inputs does not help (F1 0.730).
 - **The customer's past outcomes** ([notebook 03](notebooks/03_customer_history.ipynb)). The same customer's earlier
   labels (did they return, how much they spent) were computed without leakage: as of the purchase date, by a step fitted
   on each fold's training rows only. The signal is real (ROC-AUC 0.756 alone), but `purchase_rate` and the gap
