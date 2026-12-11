@@ -91,7 +91,7 @@ preprocessing_experiment:
 classification:
   metrics: [f1, precision, recall, accuracy, roc_auc]
   selection_metric: f1  # the Kaggle metric; must be one of metrics
-  threshold: 0.43       # probability from which a customer is predicted to return; best on CV for xgboost_tuned (6 Dec)
+  threshold: 0.43       # probability from which a customer is predicted to return; best on CV for xgboost_tuned
   model: xgboost_tuned  # the one that `train` saves; must be a name in models
   models:               # every model that `compare` cross-validates, with its params
     logistic_regression: { params: { max_iter: 2000 } }
@@ -120,7 +120,7 @@ classification:
             allow_writing_files: false,
           },
       }
-    # Best of 40 Optuna trials (25 Nov 2026), `type` reuses the algorithm under a new name
+    # Best of 40 Optuna trials, `type` reuses the algorithm under a new name
     random_forest_tuned:
       { type: random_forest, params: { n_estimators: 508, min_samples_leaf: 8, max_depth: 12, max_features: sqrt } }
     xgboost_tuned:
@@ -133,7 +133,7 @@ classification:
     soft_voting: { type: voting, params: { members: [random_forest, xgboost_tuned] } }
 
 regression:
-  # Overrides the shared `preprocessing` for this task only. The 25 Nov grid (random forest): one-hot beat
+  # Overrides the shared `preprocessing` for this task only. In the preprocessing grid (random forest), one-hot beat
   # ordinal in every fold, by 43 EUR RMSE on average; for classification all settings were within noise.
   preprocessing: { encoder: onehot }
   metrics: [rmse, mae, r2]    # measured in EUR, on customers who really returned
@@ -141,7 +141,7 @@ regression:
   # percentile of spend, so 80% of real spends should fall between them. `train --task regression` assesses and saves
   # them with the point model; `predict` writes outputs.spend_intervals and `client` prints the range.
   # params: lightgbm_tuned's, with objective/alpha set per quantile. log_target: fit and calibrate on log(1 + spend), so
-  # the conformal margins are ratios, not fixed EUR (6 Dec: even coverage across small and large spenders).
+  # the conformal margins are ratios, not fixed EUR (this gives even coverage across small and large spenders).
   interval:
     quantiles: [0.1, 0.9]
     log_target: true
@@ -150,8 +150,8 @@ regression:
   selection_metric: rmse      # lower is better; must be one of metrics
   model: lightgbm_tuned       # the one that `train` saves; must be a name in models
   # log_target: true = fit on log(1 + spend) and convert predictions back to EUR. Off everywhere:
-  # with ridge a few predictions explode once converted back; with the tree models it lowers MAE
-  # (about 1,300 against 1,400 EUR) but raises RMSE, the selection metric.
+  # with ridge a few predictions explode once converted back, and for lightgbm_tuned it raises RMSE, the selection
+  # metric (2,184 against 1,935 EUR on CV; `lightgbm_log` in outputs/comparison_regression.csv).
   models: # every model that `compare` cross-validates, with its params
     ridge: { params: { alpha: 1.0 }, log_target: false }
     random_forest:
@@ -186,7 +186,7 @@ regression:
           },
         log_target: false,
       }
-    # Best of 40 Optuna trials (25 Nov 2026), `type` reuses the algorithm under a new name
+    # Best of 40 Optuna trials, `type` reuses the algorithm under a new name
     random_forest_tuned:
       {
         type: random_forest,
@@ -200,7 +200,7 @@ regression:
                   colsample_bytree: 0.4362, reg_lambda: 0.01076, verbose: -1 },
         log_target: false,
       }
-    # Loss variants of lightgbm_tuned for the skewed spend target (25 Nov 2026):
+    # Loss variants of lightgbm_tuned for the skewed spend target:
     #   gamma / tweedie: log-link losses for positive, right-skewed amounts that still predict the mean (what RMSE rewards)
     #   huber: squared loss for small errors, linear for large ones (alpha = 2,500 EUR), so extreme spenders weigh less
     #   log: lightgbm_tuned fitted on log(1 + spend), which predicts closer to the median than the mean
@@ -211,7 +211,7 @@ regression:
     lightgbm_log: { type: lightgbm, params: { n_estimators: 350, learning_rate: 0.01721, num_leaves: 25, min_child_samples: 57, colsample_bytree: 0.4362, reg_lambda: 0.01076, verbose: -1 }, log_target: true }
 
 # Hyperparameter tuning (`python main.py tune --task <task> --model <name>`), on the development folds only.
-# Each trial cross-validates one parameter set (classification: F1 at the model's best threshold; regression: RMSE);
+# Each trial cross-validates one parameter set (classification: F1 at the model's best threshold; regression: RMSE).
 # The configured params are scored first, as the score to beat; they also fill any parameter not searched.
 # Copy the best params into `models` (e.g. as `<name>_tuned` with `type: <name>`) and check them with `compare`.
 # Spec per parameter: [int|float, low, high] (add `log` for a log scale) or [choice, a, b, ...].

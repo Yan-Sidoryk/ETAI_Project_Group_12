@@ -47,7 +47,7 @@ class FeatureSelector(TransformerMixin, BaseEstimator):
                           ("model", forest(**(self.forest_params or {}), random_state=self.random_state))])
         y = pd.Series(np.asarray(y))
         drops = []
-        # ponytail: shuffled inner folds, only to rank features; a time-ordered inner split would be stricter
+        # Shuffled inner folds are enough here, because they only rank features; a time-ordered inner split would be stricter
         for fit_rows, val_rows in KFold(self.n_splits, shuffle=True, random_state=self.random_state).split(X):
             fitted = clone(probe).fit(X.iloc[fit_rows], y.iloc[fit_rows])
             drops.append(permutation_importance(fitted, X.iloc[val_rows], y.iloc[val_rows], scoring=scoring,

@@ -150,6 +150,6 @@ def build_pipeline(task: str, config: dict, model_config: dict) -> Pipeline:
         random_state=config["seed"])
     # Fitted steps are cached on disk, keyed by their settings and input rows. The folds are fixed, so each fold's
     # selection is computed once and reused by every model, every `compare`/`train` run and every tuning trial.
-    # ponytail: the key ignores code; delete outputs/cache after editing src/selection.py or src/preprocessing.py
+    # The key ignores code changes: delete outputs/cache after editing src/selection.py or src/preprocessing.py
     return Pipeline([("select", selector), ("prep", preprocessor), ("model", model)],
                     memory=os.path.join(config["paths"]["outputs_dir"], "cache"))

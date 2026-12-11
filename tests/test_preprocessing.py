@@ -22,7 +22,7 @@ class PreprocessingTest(unittest.TestCase):
         self.future = pd.DataFrame({"category": ["unseen", np.nan],
                                     "number": [np.nan, 1000.], "other": [7., 9.]})
 
-    def test_legacy_defaults_and_training_only_statistics(self):
+    def test_default_preprocessing_and_training_only_statistics(self):
         prep = build_preprocessor(self.config).fit(self.train)
         numeric = prep.named_transformers_["remainder"]
         np.testing.assert_allclose(numeric.named_steps["impute"].statistics_, [4., 7.])

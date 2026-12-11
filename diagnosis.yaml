@@ -106,7 +106,7 @@ sentinels:
   spend_365d:
     min_inclusive: 1.0e+8
 
-# Negative values in these columns are the true value with the sign flipped (audit 4.2).
+# Negative values in these columns are the true value with the sign flipped (notebook 01, section 4.2).
 abs_value:
   - prior_mean_purchase_value
   - spend_365d
