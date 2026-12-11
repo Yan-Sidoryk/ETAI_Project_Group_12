@@ -12,6 +12,8 @@
 | Classification (F1) | tuned XGBoost (`xgboost_tuned`), threshold 0.43 | 0.752 ± 0.017 | 0.712 | 0.787 (floor 0.753), ROC-AUC 0.811 |
 | Regression (RMSE, EUR) | tuned LightGBM (`lightgbm_tuned`) | 1,935 ± 182 | 2,472 | 2,540 (floor 3,289), MAE 1,258, R² 0.40 |
 
+**Kaggle:** F1 0.80295 on the public leaderboard, for `outputs/submission.csv` exactly as `predict` writes it.
+
 The regression hold-out scores are on customers who actually returned. Both models are explained with SHAP, globally
 and per purchase. The open-ended objective is a calibrated **spend range**: a lower and an upper bound that hold the
 real 90-day spend for about 80% of returning customers. Sources: `outputs/runs.csv` and the run reports in `outputs/`.
@@ -517,17 +519,17 @@ Same 5 development folds; p: corrected paired t-test against the best model.
 
 | Model | RMSE | MAE | R² | Train-validation gap | p vs best |
 |---|---|---|---|---|---|
-| **LightGBM, tuned (saved)** | **1,935** | 1,244 | **0.34** | 775 | |
+| **LightGBM, tuned (saved)** | **1,935** | 1,243 | **0.34** | 775 | |
 | LightGBM, tuned, Huber loss | 2,000 | 1,249 | 0.29 | 730 | 0.06 |
 | random forest, tuned | 2,004 | 1,277 | 0.30 | 1,070 | 0.26 |
 | LightGBM, tuned, Tweedie loss | 2,008 | 1,227 | 0.29 | 975 | 0.25 |
 | random forest | 2,016 | 1,281 | 0.29 | 1,075 | 0.28 |
 | LightGBM, tuned, gamma loss | 2,024 | 1,221 | 0.28 | 872 | 0.16 |
-| LightGBM | 2,031 | 1,283 | 0.27 | 1,284 | 0.02 |
-| CatBoost | 2,057 | 1,286 | 0.25 | 1,324 | 0.08 |
-| XGBoost | 2,061 | 1,296 | 0.25 | 1,348 | 0.25 |
-| hist gradient boosting | 2,076 | 1,308 | 0.24 | 1,489 | 0.11 |
-| ridge | 2,117 | 1,401 | 0.17 | 588 | 0.51 |
+| LightGBM | 2,030 | 1,282 | 0.27 | 1,284 | 0.02 |
+| ridge | 2,035 | 1,345 | 0.25 | 509 | 0.51 |
+| CatBoost | 2,057 | 1,285 | 0.25 | 1,324 | 0.08 |
+| XGBoost | 2,061 | 1,295 | 0.25 | 1,348 | 0.25 |
+| hist gradient boosting | 2,076 | 1,307 | 0.24 | 1,489 | 0.11 |
 | LightGBM, tuned, log target | 2,184 | 1,286 | 0.15 | 837 | 0.05 |
 | floor (training mean) | 2,472 | 1,636 | −0.05 | 537 | 0.05 |
 
@@ -536,7 +538,7 @@ Tuned LightGBM is best on RMSE and R². Every loss that down-weights the extreme
 lowers MAE slightly and raises RMSE, because RMSE is minimised by the mean, which includes the large spenders.
 
 Preprocessing, feature selection (7-25 of 60 features per fold, 25 in the final model) and tuning follow the same
-method as classification (see above). Tuning moved LightGBM from 2,031 to 1,935 EUR.
+method as classification (see above). Tuning moved LightGBM from 2,030 to 1,935 EUR.
 
 ### Limits ([notebook 07](notebooks/07_regression_limits.ipynb))
 
@@ -545,7 +547,7 @@ Hold-out RMSE (2,540) is far above CV (1,935), and the train-validation gap is +
 | Model | Train RMSE | CV RMSE | Gap |
 |---|---|---|---|
 | floor (training mean) | 1,935 | 2,472 | +537 |
-| ridge | 1,530 | 2,117 | +588 |
+| ridge | 1,526 | 2,035 | +509 |
 | LightGBM, 4 leaves, min 100 rows | 1,432 | 1,947 | +515 |
 | LightGBM, strong regularisation | 1,364 | 1,958 | +594 |
 | **`lightgbm_tuned` (saved)** | 1,161 | **1,935** | +775 |
