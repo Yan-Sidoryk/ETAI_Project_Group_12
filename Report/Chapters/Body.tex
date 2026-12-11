@@ -101,7 +101,7 @@ Among usable returners, the 196 observations without expenditure labels have few
 \pagebreak
 \subsection{Data exploration and cleaning}
 \label{sec:cleaning}
-Before preparing the data, we remove 65 training rows for which all purchase fields other than the identifiers and targets are missing. This leaves 6,469 usable purchases: 3,621 returners and 2,848 non-returners, with a return prevalence of 56.0\%. Of these returners, 196 have missing spend labels. The regression sample remains at 3,425 rows, as none of the removed rows had an observed expenditure target. No test rows are removed, because every supplied test purchase requires a prediction. Ignoring \texttt{ID}, the raw training file contains ten duplicate rows beyond their first occurrences, all among these empty observations. After exclusion, neither purchase file contains duplicate records ignoring \texttt{ID} or repeated customer--date pairs. No additional deduplication was needed.
+We excluded 65 training rows for which all purchase fields other than the identifiers and targets were missing (Table~\ref{tab:target-exploration}). We kept all test rows because every supplied test purchase requires a prediction. Ignoring \texttt{ID}, the raw training file contains ten duplicate rows beyond their first occurrences, all among these empty observations. After exclusion, neither purchase file contains duplicate records ignoring \texttt{ID} or repeated customer--date pairs. No additional deduplication was needed.
 
 Not all missing values encountered during data exploration were indicative of data quality problems. Customers making their first purchase, for example, have no previous purchase value or historical purchasing interval. Similarly, customers with only one previous purchase lack certain historical variability statistics. These observations are retained, and the missing information is accounted for during preprocessing.
 
@@ -195,19 +195,13 @@ We added the three attributes to the purchase data using a left join on \texttt{
 \subsection{Feature engineering}
 \label{sec:features}
 
-The supplied purchase data already contains information about customers' past spending, how often they buy and the time between purchases. Looking at these variables separately does not always tell us how a customer's purchasing behaviour differs from their usual behaviour or has changed over time. We therefore combined existing variables to create 22 additional features. Appendix~\ref{app:feature-definitions} gives the exact definitions.
+We combined supplied variables to create 22 candidate features describing relative purchasing behaviour, recent activity and transaction characteristics. Table~\ref{tab:engineered-features} summarises the groups, and Appendix~\ref{app:feature-definitions} gives the exact definitions. Section~\ref{sec:results} evaluates whether the engineered features improve predictive performance.
 
-\textbf{Purchasing frequency and regularity.} The number of days since a customer's previous purchase has a different meaning depending on how frequently they normally place orders. For instance, a customer who has not placed an order for 60 days may be overdue if they typically purchase every 30 days, but not if they normally purchase every 90 days. We therefore compared the time since the previous purchase with the customer's mean historical purchasing interval, both as a ratio and as a difference in days. We also calculated the number of previous purchases per day of customer tenure and the standard deviation of historical purchasing intervals relative to their mean. These features help distinguish how often a customer buys from how regularly they buy.
+\textbf{Frequency and regularity.} We compare the time since the last purchase with the customer's usual purchase gap as both a ratio and a difference. For example, 60 days without a purchase may indicate a delay for a customer who normally orders every 30 days. Prior purchases per day of tenure measure frequency, and the standard deviation of purchase gaps relative to their mean measures regularity.
 
-\textbf{Changes in purchasing behaviour.} A customer's historical spending tells us how much they have spent in the past, but not whether they are spending more or less than usual. We compared spending over the previous 90 days with the average quarterly spending calculated from the annual total. We also calculated the proportion of annual purchases made within the previous 90 days. Another feature measures how much of the customer's total historical spending took place in the last year.
+\textbf{Recent activity.} We compare 90-day spending with the average quarterly spending implied by the annual total. We also calculate the share of annual purchases made in the last 90 days and the share of total historical spending that occurred in the last year.
 
-\textbf{Non-overlapping historical windows.} The supplied historical expenditure and purchase count variables are calculated over cumulative windows of 30, 90, 180 and 365 days. Purchases made in the last 30 days are therefore also included in each of the longer windows. This means that these variables can be highly correlated. For example, expenditure over the previous 180 and 365 days has a Spearman correlation of 0.901 in the cleaned training data. The original cumulative variables remain candidates alongside the derived windows.
-
-To separate recent purchasing activity from activity further in the past, we derived non-overlapping windows by subtracting shorter cumulative windows from longer ones. For instance, expenditure between 30 and 90 days before the current purchase is calculated as:
-
-\[
-\text{Spend}_{30-90} = \text{Spend}_{90} - \text{Spend}_{30}.
-\]
+\textbf{Non-overlapping historical windows.} We subtract shorter cumulative windows from longer ones, for example $\mathrm{spend}_{30-90}=\mathrm{spend}_{90}-\mathrm{spend}_{30}$. We apply the same subtraction to spending and purchase counts over 90--180 and 180--365 days (Figure~\ref{fig:historical-windows}). The derived windows provide alternatives to strongly correlated cumulative windows. For example, 180- and 365-day spending have a Spearman correlation of 0.901 in the cleaned training data. Both the cumulative and derived windows remain candidates for feature selection.
 
 \begin{figure}[htbp]
 \centering
@@ -216,19 +210,9 @@ To separate recent purchasing activity from activity further in the past, we der
 \label{fig:historical-windows}
 \end{figure}
 
-\begin{samepage}
+\textbf{Purchase and transaction characteristics.} We compare the current value and the variability of past values with the historical mean purchase value. We also calculate net value per detail line. Margin, shipping and tax are expressed relative to net purchase value, and discounts relative to gross purchase value.
 
-Figure~\ref{fig:historical-windows} shows how the derived intervals align with the original windows. We did the same for the periods between 90 and 180 days and between 180 and 365 days, both for historical expenditure and purchase counts. We kept the original cumulative variables alongside the new features so that we could compare their usefulness during feature selection.
-
-\par
-
-\end{samepage}
-
-\textbf{Purchase value characteristics.} The value of a purchase may also have a different meaning depending on how much the customer usually spends. A purchase of EUR 1,000, for example, may be unusually large for one customer but relatively small for another. We therefore calculated the ratio between the current purchase value and the customer's historical mean purchase value. We also measured the variability of historical purchase values relative to their mean and calculated the net purchase value per detail line.
-
-\textbf{Transaction characteristics.} To compare purchases of different sizes, we expressed several financial characteristics as ratios. These include the margin relative to the net purchase value, total discounts relative to the gross purchase value, and shipping costs and taxes relative to the net purchase value.
-
-\textbf{Customer history and seasonality.} As discussed in Section 2.2, customers making their first recorded purchase were considerably less likely to make a repeat purchase within 90 days than customers with previous purchasing history. We therefore added a binary indicator for purchases where the number of previous purchases is zero. We also extracted the month from the purchase date to allow the models to capture possible seasonal differences in purchasing behaviour.
+\textbf{Customer history and month.} A first-purchase indicator flags rows with zero previous purchases, reflecting the difference in return prevalence described in Section~\ref{sec:targets}. Purchase month lets the models learn possible calendar patterns. Establishing seasonality would require separate evidence.
 
 \begin{table}[htbp]
 \centering\small
@@ -241,7 +225,7 @@ Changes in purchasing behaviour & Spending trend, purchase count trend, recent e
 Non-overlapping historical windows & Three expenditure windows and three purchase count windows & 6 \\
 Purchase value characteristics & Value relative to usual purchase, historical value variability, value per detail line & 3 \\
 Transaction characteristics & Margin, discount, shipping and tax rates & 4 \\
-Customer history and seasonality & First-purchase indicator, purchase month & 2 \\
+Customer history and month & First-purchase indicator, purchase month & 2 \\
 \midrule
 \textbf{Total} & & \textbf{22} \\
 \bottomrule
