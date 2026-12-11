@@ -12,7 +12,12 @@
 | Classification (F1) | tuned XGBoost (`xgboost_tuned`), threshold 0.43 | 0.752 ± 0.017 | 0.712 | 0.787 (floor 0.753), ROC-AUC 0.811 |
 | Regression (RMSE, EUR) | tuned LightGBM (`lightgbm_tuned`) | 1,935 ± 182 | 2,472 | 2,540 (floor 3,289), MAE 1,258, R² 0.40 |
 
-**Kaggle:** F1 0.80295 on the public leaderboard, for `outputs/submission.csv` exactly as `predict` writes it.
+**Kaggle** (public leaderboard, F1): **0.80295** for the final model (`outputs/submission.csv`, exactly as `predict`
+writes it) and 0.80382 for the second submission, tuned random forest (`outputs/submission_random_forest_tuned.csv`).
+The two are tied on CV (0.752) and on the hold-out (0.787), and the 0.001 difference on Kaggle is within noise. Tuned
+XGBoost stays the final model because its train-validation gap is far smaller (0.018 against 0.093). The pipeline
+produces the second file with configuration changes only: set `classification.model: random_forest_tuned` and
+`classification.threshold: 0.42` (its best CV threshold) in `config.yaml`.
 
 The regression hold-out scores are on customers who actually returned. Both models are explained with SHAP, globally
 and per purchase. The open-ended objective is a calibrated **spend range**: a lower and an upper bound that hold the

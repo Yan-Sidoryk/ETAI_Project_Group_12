@@ -13,6 +13,7 @@ outputs/*
 !outputs/.gitkeep
 # delivered results (brief rule 4: only what is in the repo counts); regenerate with the README commands
 !outputs/submission.csv
+!outputs/submission_random_forest_tuned.csv
 !outputs/regression_predictions.csv
 !outputs/spend_intervals.csv
 !outputs/runs.csv
@@ -22,6 +23,8 @@ outputs/*
 # reports of the two saved models (update the names after retraining)
 !outputs/run_20261211_194417.txt
 !outputs/run_20261211_194423.txt
+# tuned random forest, the second Kaggle submission (outputs/submission_random_forest_tuned.csv)
+!outputs/run_20261211_201905.txt
 
 #
 planning/

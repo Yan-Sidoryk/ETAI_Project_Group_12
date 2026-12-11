@@ -1,0 +1,127 @@
+Run: 20261211_201905
+Task: classification
+Model: random_forest_tuned  params={'n_estimators': 508, 'min_samples_leaf': 8, 'max_depth': 12, 'max_features': 'sqrt'}
+Preprocessing: {'scaler': 'robust', 'numeric_imputer': 'median', 'categorical_imputer': 'constant', 'encoder': 'ordinal', 'min_frequency': 20, 'categorical_features': ['payment_type', 'salesperson', 'commercial_zone', 'transport_method', 'warehouse', 'document_series', 'country_or_region', 'commercial_region']}
+Threshold: 0.42
+
+Floor (5 time-ordered folds, selection metric: f1)
+
+ fold  train_rows  val_rows  train  validation    gap    f1  precision  recall  accuracy  roc_auc  best_threshold  f1_at_best
+    1         750       837  0.688       0.743 -0.056 0.743      0.591   1.000     0.591    0.500           0.050       0.743
+    2        1511       837  0.730       0.703  0.027 0.703      0.542   1.000     0.542    0.500           0.050       0.703
+    3        2347       837  0.714       0.733 -0.019 0.733      0.578   1.000     0.578    0.500           0.050       0.733
+    4        3185       837  0.711       0.708  0.002 0.708      0.548   1.000     0.548    0.500           0.050       0.708
+    5        3936       839  0.718       0.670  0.048 0.670      0.504   1.000     0.504    0.500           0.050       0.670
+
+           mean   std
+f1        0.712 0.028
+precision 0.553 0.034
+recall    1.000 0.000
+accuracy  0.553 0.034
+roc_auc   0.500 0.000
+
+f1: train-validation gap mean = +0.001
+
+Cross-validation (5 time-ordered folds, selection metric: f1)
+
+ fold  train_rows  val_rows  train  validation   gap    f1  precision  recall  accuracy  roc_auc  best_threshold  f1_at_best
+    1         750       837  0.807       0.769 0.038 0.769      0.704   0.846     0.699    0.780           0.470       0.773
+    2        1511       837  0.851       0.765 0.086 0.765      0.665   0.901     0.700    0.795           0.430       0.767
+    3        2347       837  0.856       0.756 0.101 0.756      0.680   0.849     0.682    0.771           0.400       0.758
+    4        3185       837  0.850       0.754 0.096 0.754      0.707   0.808     0.711    0.802           0.330       0.758
+    5        3936       839  0.862       0.718 0.144 0.718      0.624   0.844     0.665    0.788           0.470       0.725
+
+           mean   std
+f1        0.752 0.020
+precision 0.676 0.034
+recall    0.850 0.033
+accuracy  0.691 0.018
+roc_auc   0.787 0.012
+
+f1: train-validation gap mean = +0.093
+
+
+Cross-validation (f1 per fold)
+  floor (dummy):  0.743  0.703  0.733  0.708  0.670   mean 0.712
+  random_forest_tuned:  0.769  0.765  0.756  0.754  0.718   mean 0.752 +/- 0.020   train-validation gap +0.093
+
+Hold-out (1294 rows)
+  floor:  f1 = 0.753
+  random_forest_tuned:  f1 = 0.787   precision = 0.729   recall = 0.855   accuracy = 0.721   roc_auc = 0.806
+
+Threshold (configured: 0.42)
+  best per fold:  0.47  0.43  0.40  0.33  0.47   F1 there: 0.773  0.767  0.758  0.758  0.725
+  best on all validation rows: 0.42   CV F1 0.753 (vs 0.752 at 0.42)
+  hold-out F1 at 0.42: 0.787 (vs 0.787 at 0.42)
+
+Final model: refit on all 6469 training rows, saved to C:/Users/User/AppData/Local/Temp/claude/s/200403328197/scratchpad/rf/models\classifier.joblib
+
+Feature selection (fitted on each fold's training rows only; final model on all rows)
+  kept per fold: 15, 25, 31, 22, 38 of 60   |   final model: 40
+  kept in every fold (5): Total Desc_ Linha, purchase_month, commercial_region, value_per_line, payment_type
+  kept in some folds (45): purchase_rate 4/5, margin_rate 4/5, purchase_count_365d 4/5, purchase_count_180_365d 4/5, customer_since_year 4/5, salesperson 4/5, gap_regularity 4/5, days_since_previous_purchase 4/5, days_overdue 4/5, customer_tenure_days 4/5, recent_share 4/5, transport_method 3/5, spend_365d 3/5, invoice_count_current_purchase 3/5, spend_90d 3/5, spend_90_180d 3/5, spend_180d 3/5, prior_mean_purchase_value 3/5, warehouse 3/5, purchase_count_180d 3/5, purchase_count_30_90d 2/5, prior_std_purchase_value 2/5, spend_30d 2/5, spend_30_90d 2/5, purchase_count_90d 2/5, shipping_rate 2/5, value_vs_usual 2/5, document_series 2/5, Total a Pagar 2/5, prior_min_purchase_value 2/5, prior_mean_gap_days 1/5, spend_180_365d 1/5, purchase_count_90_180d 1/5, Total Imp_ 1/5, Custo 1/5, prior_std_gap_days 1/5, Total Portes 1/5, is_first_purchase 1/5, spend_trend_90d 1/5, count_trend_90d 1/5, commercial_zone 1/5, purchase_count_30d 1/5, prior_purchase_count 1/5, prior_max_purchase_value 1/5, value_variability 1/5
+  never kept (10): discount_rate, Total Bruto, prior_total_spend, overdue_ratio, Total Liquido, country_or_region, N_ Detalhes, random_noise, Total Desc_ Global, tax_rate
+  random_noise: rank 51 of 60 in the final model, kept in 0 of 5 folds
+
+Final model importance:
+                                rank  importance       std   kept                        reason
+purchase_rate                      1    0.004327  0.002144   True                              
+discount_rate                      2    0.003497  0.001917   True                              
+margin_rate                        3    0.003471  0.001381   True                              
+Total Desc_ Linha                  4    0.002932    0.0024   True                              
+purchase_count_365d                5     0.00259 0.0009577   True                              
+purchase_month                     6    0.002322   0.00137   True                              
+prior_mean_gap_days                7    0.002306  0.001698  False    duplicate of purchase_rate
+purchase_count_180_365d            8    0.002288  0.001934   True                              
+customer_since_year                9     0.00176  0.001138   True                              
+commercial_region                 10     0.00176  0.001238   True                              
+spend_365d                        11    0.001737   0.00221   True                              
+spend_30_90d                      12    0.001523  0.001813   True                              
+gap_regularity                    13    0.001478 0.0007451   True                              
+purchase_count_30_90d             14    0.001089  0.001063  False     duplicate of spend_30_90d
+Total Bruto                       15    0.001044   0.00147   True                              
+salesperson                       16   0.0007945 0.0003862   True                              
+spend_180_365d                    17   0.0007438  0.001964   True                              
+transport_method                  18   0.0007077 0.0007251   True                              
+days_overdue                      19   0.0006924  0.001081   True                              
+Total Imp_                        20   0.0006652  0.001405   True                              
+Total a Pagar                     21   0.0005743  0.001315  False      duplicate of Total Bruto
+prior_total_spend                 22   0.0005562  0.001281   True                              
+value_vs_usual                    23   0.0004354 0.0009069   True                              
+value_per_line                    24   0.0004071  0.001049   True                              
+Total Portes                      25   0.0004047 0.0002658   True                              
+spend_180d                        26   0.0003958  0.001947  False       duplicate of spend_365d
+purchase_count_180d               27   0.0003619  0.001369   True                              
+document_series                   28   0.0003501 0.0004265   True                              
+purchase_count_90d                29   0.0003484  0.001009   True                              
+days_since_previous_purchase      30   0.0003386  0.001116   True                              
+overdue_ratio                     31    0.000313  0.001001  False     duplicate of days_overdue
+prior_std_gap_days                32   0.0002468  0.001195   True                              
+payment_type                      33   0.0002346 0.0003693   True                              
+Custo                             34   0.0002302 0.0008071   True                              
+spend_30d                         35   0.0002155 0.0005513   True                              
+purchase_count_90_180d            36   0.0001995 0.0004771   True                              
+Total Liquido                     37   0.0001994 0.0009116  False      duplicate of Total Bruto
+shipping_rate                     38   0.0001848 0.0004402  False     duplicate of Total Portes
+prior_mean_purchase_value         39   0.0001448 0.0006382   True                              
+warehouse                         40   0.0001383 0.0001244   True                              
+spend_trend_90d                   41   0.0001331 0.0004268   True                              
+count_trend_90d                   42   8.945e-05 0.0004819  False  duplicate of spend_trend_90d
+commercial_zone                   43   7.274e-05 0.0001002   True                              
+is_first_purchase                 44   5.315e-05 0.0001258   True                              
+recent_share                      45   5.209e-05 0.0009793   True                              
+country_or_region                 46   2.947e-05 7.118e-05   True                              
+invoice_count_current_purchase    47   2.648e-05 0.0001096   True                              
+customer_tenure_days              48   1.628e-05  0.000792   True                              
+N_ Detalhes                       49  -6.546e-08 0.0007142  False       no signal (not above 0)
+spend_90_180d                     50  -3.804e-06 0.0005792  False       no signal (not above 0)
+random_noise                      51  -6.275e-06 0.0008421  False       no signal (not above 0)
+spend_90d                         52   -3.17e-05    0.0017  False       no signal (not above 0)
+Total Desc_ Global                53  -3.875e-05 4.476e-05  False       no signal (not above 0)
+tax_rate                          54  -0.0001114  0.001085  False       no signal (not above 0)
+purchase_count_30d                55  -0.0001369 0.0003023  False       no signal (not above 0)
+prior_min_purchase_value          56  -0.0002448 0.0007099  False       no signal (not above 0)
+prior_purchase_count              57   -0.000315 0.0007592  False       no signal (not above 0)
+prior_max_purchase_value          58  -0.0006055  0.001539  False       no signal (not above 0)
+value_variability                 59  -0.0006756 0.0007159  False       no signal (not above 0)
+prior_std_purchase_value          60     -0.0007 0.0008227  False       no signal (not above 0)
