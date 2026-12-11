@@ -1,5 +1,9 @@
 # ETAI Project - Group 12
 
+Yan Sidoryk (20222004) · Samir Daniel Haffegee (20260618) · Julius Gert Elemans (20260518) · Francisco Campos (20260654)
+
+---
+
 "Everything & Then Some, Ltd." is a wholesale company. For any new purchase, this project predicts:
 
 1. **Classification:** will the customer buy again within the next 90 days (`repeat_purchase_90d`)?
