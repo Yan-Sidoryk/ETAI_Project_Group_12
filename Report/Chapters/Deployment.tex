@@ -1,17 +1,110 @@
 \clearpage
 \section{Deployment and Reproducibility}
+
 \subsection{Repository and configuration}
-\placeholder{Summarise main.py, src/, config.yaml, diagnosis.yaml, saved artifacts and outputs. List environment requirements and point to tested Mac and Windows setup instructions.}
+
+We developed the pipeline so that the models can be trained and used directly from the terminal, without changing the source code. All commands are accessed through \texttt{main.py}, while the implementation of the different pipeline stages is organised into separate modules in \texttt{src/}. Training, batch prediction and the client interface share the same data preparation functions, ensuring that purchases are processed in the same way.
+
+The settings for each task are defined in \texttt{config.yaml}, including the data paths, preprocessing methods, feature selection, model parameters and classification threshold. The cleaning rules described in Section~2 are stored separately in \texttt{diagnosis.yaml}. This allowed us to compare different configurations during development without having to modify the implementation.
+
+The project requires Python 3.12 and runs on the CPU by default. Setup instructions for macOS and Windows are in the README. We specify dependencies in \texttt{requirements.txt} and \texttt{pyproject.toml}; the resolved versions are recorded in \texttt{uv.lock}. We use a fixed random seed of 42 for the main stochastic components and reuse the chronological splits across comparable experiments. Trained models are stored in \texttt{models/}, while predictions and experiment reports are written to \texttt{outputs/}.
+
 \subsection{Terminal workflow}
-\placeholder{Explain the distinction between experiment/compare/tune, training and saved-model inference. Verify these commands against the final repository.}
+
+During development, we used \texttt{compare} to compare algorithms, \texttt{experiment} to evaluate preprocessing configurations and \texttt{tune} to search for hyperparameters using Optuna. The results are saved for comparison, and the chosen settings are entered in \texttt{config.yaml}.
+
+Once the environment has been set up and the input files are available, the final models can be trained from the repository root using:
+
 \begin{verbatim}
 python main.py train --task classification
 python main.py train --task regression
+\end{verbatim}
+
+Each command first evaluates the configured pipeline using the assessment strategy described in Section~3 and then refits it on all eligible training observations. The resulting files, \texttt{classifier.joblib} and \texttt{regressor.joblib}, contain the fitted models together with their feature selection and preprocessing steps. The classifier also stores its decision threshold, while the regression artifact includes the models and adjustments used to estimate expenditure intervals.
+
+Once both models have been saved, predictions for the test dataset can be generated with:
+
+\begin{verbatim}
 python main.py predict
+\end{verbatim}
+
+To make predictions for an individual purchase or generate global SHAP explanations, we provide the following commands:
+
+\begin{verbatim}
 python main.py client --input examples/new_customer.json
 python main.py client --input examples/returning_customer.json
+python main.py explain --task classification
+python main.py explain --task regression
 \end{verbatim}
+
+None of these prediction or explanation commands retrains the models. Batch prediction does not require the training dataset, although it is still used by the client and classification explanation commands to obtain a background sample for SHAP. If the model or preprocessing configuration is changed, the corresponding model must be trained again before the new settings take effect.
+
 \subsection{Batch outputs and client interface}
-\placeholder{Document required input fields, new-customer defaults, returning-customer history requirements and error handling. State submission/regression output schemas and show a small verified example.}
+
+\subsubsection*{Batch predictions}
+
+The batch prediction command produces the Kaggle submission and two additional files containing expenditure predictions. As described in Section~3, expenditure is only predicted for purchases with a positive classification decision. Table~\ref{tab:deployment-outputs} shows the three files and the number of rows in our saved outputs.
+
+\begin{table}[htbp]
+    \centering\small
+    \begin{tabular}{@{}p{0.36\linewidth}p{0.50\linewidth}r@{}}
+        \toprule
+        \textbf{Output file} & \textbf{Content} & \textbf{Rows} \\
+        \midrule
+        \texttt{submission.csv} & Purchase ID and binary return decision. & 986 \\
+        \texttt{regression\_predictions.csv} & Purchase ID, return decision and predicted spend. & 739 \\
+        \texttt{spend\_intervals.csv} & Regression predictions with lower and upper interval bounds. & 739 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Batch prediction output files.}
+    \label{tab:deployment-outputs}
+\end{table}
+
+Of the 986 test purchases, 739 were classified as returning. The remaining 247 purchases appear only in the classification file. Table~\ref{tab:deployment-example} illustrates this using two purchases from the saved outputs.
+
+\begin{table}[htbp]
+    \centering\small
+    \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        \textbf{Purchase ID} & \textbf{Return decision} & \textbf{Spend (EUR)} & \textbf{Interval (EUR)} \\
+        \midrule
+        10000006 & 1 & 2,765.28 & 540.45--5,761.39 \\
+        10000020 & 0 & -- & -- \\
+        \bottomrule
+    \end{tabular}
+    \caption{Example predictions from the saved batch outputs.}
+    \label{tab:deployment-example}
+\end{table}
+
+\subsubsection*{Client interface}
+
+While batch prediction is useful for analysing a set of purchases, we also wanted the company to be able to obtain a prediction at the time of a new purchase. The client interface accepts a JSON file with fields corresponding to the columns in the original purchase data. We provide example files for both new and existing customers.
+
+If the prior purchase count is omitted, the interface assumes that this is the customer's first purchase. Historical purchase counts, accumulated expenditure and customer tenure are initialised to zero, while other unavailable historical values are handled by the fitted preprocessing. For an existing customer, the purchasing history must be included in the input. The customer ID can be used to retrieve customer attributes from \texttt{clientes.csv}, but not to reconstruct the customer's previous purchases.
+
+The interface displays the probability of another purchase within 90 days and the corresponding classification decision. If the customer is predicted to return, it also displays the predicted expenditure and its interval; otherwise, the expenditure is reported as zero. For each applicable prediction, the five features with the largest absolute SHAP contributions are shown, allowing the user to see which information the model relied on.
+
+Before generating predictions, the interface checks the input for unknown fields, incorrect data types and invalid date formats. Invalid JSON files also produce an error message. In practice, the interface could be connected to the company's sales system so that purchase details and customer history are supplied automatically rather than entered into a JSON file.
+
 \subsection{Validation and operational checks}
-\placeholder{List tests actually run and their outcomes: saved-model loading, row/ID preservation, spend coherence, single-versus-batch consistency and explanation checks. Record known deployment limitations and artifact versions.}
+
+In addition to assessing predictive performance, we tested whether the saved models and the different parts of the pipeline work together correctly. A total of 31 automated tests passed, with one hyperparameter optimisation test excluded. The integration tests used smaller, temporarily trained models so that we could check the prediction workflow without repeating the full training process.
+
+\begin{table}[htbp]
+    \centering\small
+    \begin{tabular}{@{}p{0.29\linewidth}p{0.66\linewidth}@{}}
+        \toprule
+        \textbf{Test} & \textbf{Verification} \\
+        \midrule
+        Model loading & Saved models can be loaded; missing files and mismatched task labels are detected. \\
+        Batch predictions & Purchase IDs and row order are preserved. Spend is only exported for predicted returners, with non-negative amounts and correctly ordered interval bounds. \\
+        Client interface & Both new and existing customers can be processed. Invalid inputs are detected, and predicted non-returners receive zero expenditure. \\
+        Explainability & SHAP contributions and the base value reconstruct the explained model output on the tested observations. \\
+        Repeatability and consistency & Repeated batch predictions are identical, and individual and batch predictions match at the displayed precision for the tested purchase. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Functional checks performed on the prediction pipeline.}
+    \label{tab:deployment-checks}
+\end{table}
+
+We also inspected the saved batch outputs separately and confirmed that all 986 purchase IDs were preserved and that the expenditure files contained exactly the 739 predicted returners. These checks verify the prediction workflow and the consistency of the saved outputs. A complete run from a clean installation using the final model configuration has not yet been verified as part of these tests.

@@ -98,12 +98,91 @@ Historical fields describe activity before the current purchase. Rolling windows
 The submission values are example predictions, not observed test outcomes. Both targets are excluded from model inputs; regression predictions are written to a separate output file. Cleaning decisions and the distinction between absent and zero spend are described in the main data section.
 
 \subsection{Full experiment and tuning results}
+\label{app:tuning-settings}
 \placeholder{Reference or include complete comparison tables, preprocessing grids, Optuna search ranges and trial summaries. Keep the main report focused on decisions.}
+
+\paragraph{Tuning search ranges.}
+We used Optuna's Tree-structured Parzen Estimator with seed 42. Settings outside the search stayed at their configured values.
+\begin{itemize}
+\item Random forest: 100--600 trees, 1--30 samples per leaf, maximum depth unrestricted or 8, 12 or 20, and features per split equal to the square root or a fraction of 0.3, 0.5, 0.8 or 1.0.
+\item XGBoost: 100--800 trees, learning rate 0.01--0.3, depth 2--8, minimum child weight 1--20, row sampling 0.5--1.0, column sampling 0.4--1.0 and L2 regularisation 0.01--10.
+\item LightGBM: 100--800 trees, learning rate 0.01--0.3, 4--64 leaves, 5--100 minimum child samples, column sampling 0.4--1.0 and L2 regularisation 0.01--10.
+\end{itemize}
+Learning rates, L2 regularisation and XGBoost's minimum child weight were sampled on logarithmic scales.
+
+\paragraph{Final model settings.}
+The tuned XGBoost used for the submission had 565 trees, a learning rate of 0.0107, depth 2, minimum child weight 19.94, row sampling 0.8376, column sampling 0.9821 and L2 regularisation 0.01365. The spend model used LightGBM with 350 trees, a learning rate of 0.01721, 25 leaves, 57 minimum child samples, column sampling 0.4362 and L2 regularisation 0.01076.
+\par
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xr@{}}
+\toprule
+Model or ensemble & RMSE (EUR) \\
+\midrule
+Tuned LightGBM & \textbf{1,935.32} \\
+Tuned random forest & 2,004.19 \\
+CatBoost & 2,056.52 \\
+LightGBM + random forest & 1,955.21 \\
+LightGBM + CatBoost & 1,977.19 \\
+LightGBM + random forest + CatBoost & 1,979.00 \\
+\bottomrule
+\end{tabularx}
+\caption{Development RMSE of individual regression models and their equal-weight ensembles.}
+\label{tab:results-regression-ensembles}
+\end{table}
+
 \subsection{Feature definitions and cleaning rules}
+\label{app:feature-cleaning}
 \placeholder{Include a compact feature dictionary, formulas, rule thresholds and before/after audit counts. Identify diagnostic-only checks and any remaining violations.}
+
+\paragraph{Preprocessing settings.}
+Robust scaling centres numerical inputs at the training median and scales them using the interquartile range. For categorical inputs, we fill gaps with the label \texttt{missing}. A category absent from training receives the code $-1$ in the classifier. In the spend model, its one-hot indicators for that field are all zero.
+
+\paragraph{Feature selection settings.}
+For each task, we used a random forest with 100 trees and a minimum of five rows per leaf. Within each training period, we shuffled each column twice in each of five inner folds and averaged its effect on ROC-AUC for classification or RMSE for spend. The inner folds were shuffled, so they differed from the chronological folds used to assess the final models. The average change had to exceed the change for the \texttt{random\_noise} column and the task minimum. The minimum was zero for the drop in ROC-AUC and EUR~5 for the increase in RMSE. The selector keeps the highest-ranked column if none meets the cutoff. It groups the remaining numerical columns by absolute Spearman correlation using complete linkage at a threshold of 0.90 and keeps the highest-ranked column in each group.
+
 \subsection{Validation boundaries and configuration}
+\label{app:validation-boundaries}
 \placeholder{Record fold/holdout date ranges, row counts, selected configuration, seed and reproducibility identifiers.}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+Fold & \shortstack[r]{Training\\SD} & \shortstack[r]{Validation\\SD} & \shortstack[r]{Training 95th\\percentile} & \shortstack[r]{Validation 95th\\percentile} \\
+\midrule
+1 & 1,618 & 2,125 & 4,163 & 5,755 \\
+2 & 1,873 & 2,198 & 4,951 & 6,555 \\
+3 & 1,914 & 2,489 & 5,437 & 6,561 \\
+4 & 2,113 & 2,782 & 5,984 & 7,892 \\
+5 & 2,164 & 2,509 & 6,301 & 7,372 \\
+\bottomrule
+\end{tabularx}
+\caption{Standard deviation and 95th percentile of observed expenditure in the training and validation partitions of each fold, expressed in EUR.}
+\label{tab:results-temporal-spend}
+\end{table}
+
 \subsection{Additional explanations and error cases}
+\label{app:error-cases}
 \placeholder{Add supporting SHAP plots, residual diagnostics and representative success/failure cases.}
+
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+\shortstack[l]{Expenditure\\percentile} & Observations & \shortstack[r]{Mean actual\\(EUR)} & \shortstack[r]{Mean predicted\\(EUR)} & \shortstack[r]{Share of\\squared error} \\
+\midrule
+Bottom 50\% & 346 & 444 & 1,094 & 7.6\% \\
+50--75\% & 173 & 1,715 & 1,738 & 3.0\% \\
+75--90\% & 103 & 3,793 & 3,161 & 9.9\% \\
+90--95\% & 35 & 6,444 & 5,169 & 5.3\% \\
+Top 5\% & 35 & 13,141 & 5,596 & 74.2\% \\
+\bottomrule
+\end{tabularx}
+\caption{Holdout regression predictions grouped by actual expenditure percentiles in the additional evaluation.}
+\label{tab:results-holdout-spend-bands}
+\end{table}
+
 \subsection{Execution and submission checklist}
 \placeholder{Record clean-environment execution checks, final artifact/output names, Kaggle submission evidence and team contributions where required.}
