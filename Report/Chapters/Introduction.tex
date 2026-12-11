@@ -1,32 +1,46 @@
 \section{Introduction}
-\subsection{Business context and motivation}
+\subsection{Business Context and Motivation}
 Everything \& Then Some, Ltd. is a wholesale distributor of a wide variety of products. Their product range includes tools
 and hardware, lighting, automotive care, household goods and other specialist products. This breadth attracts a diverse customer base with differing purchasing behaviours and patterns, making it difficult to anticipate customer behaviour and predict when customers will place repeat orders.
 
 With improved systems to predict customer behaviour and expenditure, Everything \& Then Some can prioritise customer outreach, tailor account-management strategies and make more informed retention decisions. Customers who have been deemed unlikely to return, can be specifically targeted with retenion incentives, while those predicted to return with high expenditure can be priotised for personalised account support and relevant product recommendations.
 
-\subsection{Prediction tasks}
-At the time of a purchase, information about the transaction is combined with available customer information, and the system makes two predictions:
+\subsection{Prediction Tasks and Models}
+At the time of a purchase, information about the transaction is combined with available customer information, and the system aims to make two predictions:
 \begin{enumerate}
-    \item Will the customer make another purchase within the next 90 days?
-    \item If so, how much will they spend during that period?
+    \item Classification: Will the customer make another purchase within the next 90 days?
+    \item Regression: If so, how much will they spend during that period?
 \end{enumerate}
 
-The classification task predicts whether the customer will make another purchase within this period (\texttt{repeat\_purchase\_90d}). The regression task estimates their total expenditure during the same period, conditional on making a repeat purchase (\texttt{spend\_next\_90d}). Information that becomes available after the purchase is excluded from the predictors.
+The classifier predicts whether the customer will make another purchase within the next 90 days, (\texttt{repeat\_purchase\_90d}). This model outputs a probability of return, which is then expressed as a binary decison based on which side of the selected threshold the probability falls. 
 
-The classifier produces a probably of return, which is then expressed as a binary decison based on the selected threshold. Observations that are predicted to return are consequently passed on to the regression estimator. 
-
-The regression estimate accepts returning customers as flagged by the classifier, and deals with a different question: how much is this customer expected to spend if they return? To keep the delivered outputs coherent, the system provides a spend estimate for purchases classified as returning and reports zero otherwise.
+The regression task estimates their returning customers' total expenditure during the same period, (\texttt{spend\_next\_90d}). This extimate is conditional on making a repeat purchase. Information that becomes available after the purchase is excluded from the predictors. If the customer is not expected to return, the regression model outputs zero. The regression model is therefore only trained on purchases that are classified as returning.
 
 The model outputs are intended to aid the company's business decisions regarding sales, account-managemen, retention incentives and more. The return probabilities can help prioritise follow-up. For instance, customers who fall just below the decison threshold to return can be priotised for targeted outreach. Furthermore, spend estimates outputted by the regression model can help the company make decisions while assessing the potential value of a customer likely to return. Altogether, these predictions provide support for human decisions.
 
-\subsection{Objectives and success criteria}
-WRITTEN BY AI:
-The project aims to deliver a reproducible workflow that transforms the supplied purchase and customer data into predictions for both tasks. The deliverables comprise data preparation, feature selection, model training and assessment, coherent batch predictions, and a single-purchase interface. Global and individual explanations are also provided to show which features influence the models' outputs.
+\subsection{Objectives and Success Criteria}
+This project aimed to make predictions that would, if used, aid in economically optimising a business. This planned goal was is to create a testable, reproducible pipeline that transforms the input customer and purchase data into two predictions, namely \texttt{repeat\_purchase\_90d} and \texttt{spend\_next\_90d}. Deliverables for this pipeline include data preparation, feature selection, model training, model assessment, batch predictions, and a single-purchase interface. 
 
-Technical success is assessed through performance against simple baseline models using time-ordered cross-validation and a later hold-out period. Classification is assessed primarily through F1, reflecting the need to balance precision and recall. Regression is assessed primarily through root mean squared error (RMSE), with mean absolute error (MAE) providing a complementary measure of typical prediction error. Model selection and threshold selection use the development data, while the hold-out period provides a separate assessment of performance on later purchases. All learned preprocessing and feature selection are fitted within the training partitions to prevent information leakage.
+As the primary aim of econimcally optimising a business is infeasibly testable, technical success was therefore assessed through predictive performance on held-out data.
 
-Successful delivery also requires that the workflow can be rerun from the supplied data, that saved models can generate consistent batch and individual predictions, and that explanations can be related to the original input features. From a business perspective, the objective is to provide interpretable information that could support retention planning and account prioritisation. Improvements in retention, revenue or staff efficiency are not measured by this project and would require evaluation in operational use.
-\subsection{Report organisation}
-\placeholder{Briefly signpost the data, methods, results, explanations, deployment and limitations sections.}
+Classification was assessed primarily through F1, with the classification threshold selected to maximise F1 on validation data. This choice balances precision and recall based on the validation data, reflecting the assignment's objective. F1 is defined as the harmonic mean of precision and recall (REF), and is calculated as:
+
+\[
+F_1 = \frac{2 \times \text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}}
+\]
+
+Regression was primarily assessed through the the root mean squared error (RMSE), with mean absolute error (MAE) providing a complementary measure of typical prediction error. Once again, model and threshold selction use the development set, while the hold-out period was used to as a separate assessment of performance on later purchases. RMSE and MAE quantify the difference between predicted and observed spending, expressed in the same monetary units as the target variable. RMSE gives greater weight to large errors, while MAE measures the average absolute prediction error. They are calculated as:
+
+\[
+\text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat{y}_i)^2}, \qquad \text{MAE} = \frac{1}{n}\sum_{i=1}^{n}|y_i-\hat{y}_i|
+\]
+
+Where, \(n\) is the number of observations, \(y_i\) is the observed spending, and \(\hat{y}_i\) is the predicted spending for observation \(i\). Lower values indicate better predictive performance.
+
+All learned preprocessing and feature selection are fitted within the training partitions to prevent data leakage.
+
+Successful delivery also requires that the workflow can be rerun from the supplied data, that saved models can generate consistent batch and individual predictions, and that explanations can be related to the original input features. From a business perspective, the objective is to provide interpretable information that could support retention planning and account prioritisation. 
+
+It is worth noting that optimising the chosen evaluation metrics imrpoves each models' predictive capability but does not necessarily maximise economic value. For example, selecting a classification threshold to maximise economic value would require selecting a threshold based on intervention costs, expected benefits, and the measured outcomes of acting on the predictions.
+
 

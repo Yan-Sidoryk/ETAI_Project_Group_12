@@ -1,4 +1,3 @@
-clearpage
 \begingroup
 \clubpenalty=10000
 \widowpenalty=10000
@@ -12,7 +11,7 @@ ENTIRE SECTION WRITTEN BY AI
 
 Since the supplied test dataset consists of purchases occurring after the training period, we wanted our assessment strategy to reflect this. We therefore sorted the usable purchases chronologically and reserved the most recent 20\% of observations as a holdout set.
 
-Initially, our assessment was based on chronological splitting alone. However, as discussed in Section 2.6, both targets describe purchasing behaviour over the following 90 days. If, for example, the holdout period starts in June, the outcome of a purchase made in May may depend on purchases occurring during the holdout period. We therefore introduced a 90-day gap between the development and holdout sets, such that:
+Initially, our assessment was based on chronological splitting alone. However, as discussed in Section~\ref{sec:leakage}, both targets describe purchasing behaviour over the following 90 days. If, for example, the holdout period starts in June, the outcome of a purchase made in May may depend on purchases occurring during the holdout period. We therefore introduced a 90-day gap between the development and holdout sets, such that:
 \[
  t_{\mathrm{development}} < t_{\mathrm{holdout,start}} - 90\text{ days}.
 \]
@@ -84,7 +83,7 @@ Within each fold, feature selection, learned preprocessing and the model are fit
 
 Although several data quality issues were addressed during data preparation, the resulting features still contain missing values and categorical information that needs to be encoded. After feature selection, we apply separate preprocessing steps to numerical and categorical features. These transformations are fitted using only the training observations of each fold.
 
-In the final pipelines, missing numerical values are replaced with the median of the training partition. However, as discussed in Section 2.3, some missing values arise naturally from a lack of purchasing history. We therefore add missing-value indicators for numerical columns containing missing values during fitting, allowing the models to distinguish between observed and imputed values. Robust scaling then centres the numerical inputs using their medians and scales them using their interquartile ranges.
+In the final pipelines, missing numerical values are replaced with the median of the training partition. However, as discussed in Section~\ref{sec:cleaning}, some missing values arise naturally from a lack of purchasing history. We therefore add missing-value indicators for numerical columns containing missing values during fitting, allowing the models to distinguish between observed and imputed values. Robust scaling then centres the numerical inputs using their medians and scales them using their interquartile ranges.
 
 For categorical features, missing values are replaced with the label \texttt{missing}. The classification pipeline uses ordinal encoding, while regression uses one-hot encoding. Categories observed fewer than 20 times in the training partition are grouped as infrequent.
 
@@ -160,7 +159,7 @@ Rather than removing the supplied \texttt{random\_noise} variable immediately, w
 \]
 The minimum importance is set to zero for classification and EUR 5 for regression. If no feature satisfies this condition, we keep the highest-ranked feature other than the noise variable.
 
-As discussed in Section 2.5, several historical purchasing variables contain overlapping information. To reduce redundancy, surviving numerical features are grouped using complete-linkage clustering of absolute Spearman correlations, with a threshold of 0.90. Within each group, only the feature with the highest permutation importance is retained. Categorical features are not subject to this correlation filter.
+As discussed in Section~\ref{sec:features}, several historical purchasing variables contain overlapping information. To reduce redundancy, surviving numerical features are grouped using complete-linkage clustering of absolute Spearman correlations, with a threshold of 0.90. Within each group, only the feature with the highest permutation importance is retained. Categorical features are not subject to this correlation filter.
 
 \subsubsection{Assessment of feature selection}
 
@@ -202,7 +201,7 @@ The aim was to investigate whether a model that performs worse individually coul
 \subsection{Regression modelling}
 \subsubsection{Baseline and model comparison}
 
-As discussed in Section 2.2, regression is fitted only on observations with recorded expenditure. The classification and regression models are trained independently, meaning that the predictions of the classifier do not influence which observations are used for regression training.
+As discussed in Section~\ref{sec:targets}, regression is fitted only on observations with recorded expenditure. The classification and regression models are trained independently, meaning that the predictions of the classifier do not influence which observations are used for regression training.
 
 The baseline predicts the mean expenditure of the corresponding training partition. We compared six regression algorithms: Ridge regression, random forest, histogram gradient boosting, XGBoost, LightGBM and CatBoost. Following the initial comparisons, we investigated tuned configurations of random forest and LightGBM.
 
@@ -212,7 +211,7 @@ Regression performance is assessed independently of the classification decision,
 
 \subsubsection{Target transformation and alternative loss functions}
 
-The right-skewed distribution of expenditure, discussed in Section 2.2, presents a particular challenge for regression. A relatively small number of observations with high expenditure can have a considerable influence on RMSE.
+The right-skewed distribution of expenditure, discussed in Section~\ref{sec:targets}, presents a particular challenge for regression. A relatively small number of observations with high expenditure can have a considerable influence on RMSE.
 
 We investigated whether training on a logarithmic transformation of the target, $\log(1 + y)$, could help the model better accommodate this distribution. Predictions were transformed back to euros before evaluation.
 
@@ -257,7 +256,7 @@ The results of these experiments are discussed in Section 4.
 
 \subsection{Additional feature experiments}
 
-During development, we expanded the number of engineered features from 11 to 22, as several of the original historical variables contained overlapping information. The resulting features are described in Section 2.5. We compared predictive performance before and after this extension to examine whether the additional features were useful.
+During development, we expanded the number of engineered features from 11 to 22, as several of the original historical variables contained overlapping information. The resulting features are described in Section~\ref{sec:features}. We compared predictive performance before and after this extension to examine whether the additional features were useful.
 
 Although the supplied data contains information about previous purchases, it does not explicitly describe their outcomes in terms of subsequent purchasing behaviour. We therefore investigated whether knowing how often a customer had returned after earlier purchases could provide additional predictive information.
 
@@ -269,7 +268,7 @@ For this purpose, we constructed four additional features:
 \item Number of days since the most recent known outcome's 90-day window closed.
 \end{itemize}
 
-Unlike the features described in Section 2.5, these features rely on information from other labelled observations. For a given purchase, we therefore only considered previous purchases by the same customer that occurred at least 90 days earlier. When constructing features for validation observations, we used outcomes exclusively from the corresponding training partition.
+Unlike the features described in Section~\ref{sec:features}, these features rely on information from other labelled observations. For a given purchase, we therefore only considered previous purchases by the same customer that occurred at least 90 days earlier. When constructing features for validation observations, we used outcomes exclusively from the corresponding training partition.
 
 We also examined how strongly the historical return rate was related to existing predictors, particularly purchasing frequency and the average time between purchases. These variables may already capture much of the information contained in previous return outcomes.
 

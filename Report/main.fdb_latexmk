@@ -1,11 +1,11 @@
 # Fdb version 4
-["biber main"] 1796573076.93065 "main.bcf" "main.bbl" "main" 1796583414.29789 0
-  "main.bcf" 1796583414.16784 133717 e8306c509c1b1af8084fdda0c85d0dc9 "pdflatex"
+["biber main"] 1796922351.69775 "main.bcf" "main.bbl" "main" 1796923733.70732 0
+  "main.bcf" 1796923733.57807 133717 e8306c509c1b1af8084fdda0c85d0dc9 "pdflatex"
   (generated)
   "main.bbl"
   "main.blg"
   (rewritten before read)
-["pdflatex"] 1796583412.94568 "main.tex" "main.pdf" "main" 1796583414.29819 0
+["pdflatex"] 1796923732.29176 "main.tex" "main.pdf" "main" 1796923733.7076 0
   "/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/newtx/ntx-ot1-tlf.enc" 1422827479 2083 60e36f8eac802fcaf19eabe2633b406e ""
   "/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/tex-gyre/q-ts1.enc" 1529098226 3124 3813fd4c981d99822890a2861b0d274c ""
   "/usr/local/texlive/2025/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
@@ -42,7 +42,6 @@
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/newtx/NewTXMI.pfb" 1724614892 32409 aee30089ce2d804d7327a2f8ccff0462 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/newtx/txexs.pfb" 1621283831 33424 f912ebe54685d0a65d3c046e3d517e38 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb" 1736550153 65081 1217ccf27de85b7db49806ee29c16745 ""
-  "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/newtx/txsym.pfb" 1692649180 44726 c0c4f2d62278d1adbb6a666ba2cb0447 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/newtx/txsys.pfb" 1724614892 45985 fd5f8adcc4f0e93e9a95469e12126723 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/newtx/ztmb.pfb" 1698694482 255251 958c6ad4e5518904a53cf1118c612893 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/newtx/ztmr.pfb" 1698694482 286816 82db2bfe6920054b1a43661c07078412 ""
@@ -284,20 +283,25 @@
   "/usr/local/texlive/2025/texmf-var/web2c/pdftex/pdflatex.fmt" 1746467771 3345731 849e27cf78b0f9caa5362c8dc4202b65 ""
   "/usr/local/texlive/2025/texmf.cnf" 1741450484 577 418a7058ec8e006d8704f60ecd22c938 ""
   "Chapters/Absctract.tex" 1796315439.50615 434 6bbd0e8668a99f8f21385c7a36d47342 ""
-  "Chapters/Body.tex" 1796583311.27736 5531 f7192cc8bb8ac698a146a75006586086 ""
+  "Chapters/Body.tex" 1796923722.81027 24038 10c04711d045fbcb90d9242c0b3f84b0 ""
   "Chapters/Conclusion.tex" 1796315439.50651 411 98f4aef449521ae29cb07735554c412a ""
-  "Chapters/Deployment.tex" 1796315439.5067 1258 c96471296ef00774d2efb3a6983d6db4 ""
+  "Chapters/Deployment.tex" 1796908377.89166 12675 100a1a77828e965eeb018144330d8eb4 ""
   "Chapters/Explainability.tex" 1796315439.50684 1077 c386e1a9a4d5de6eae74c8ff153a29c9 ""
-  "Chapters/Introduction.tex" 1796566599.53249 4574 08d3da2814862cdf1eb02dfd2a7e18fa ""
+  "Chapters/Introduction.tex" 1796918850.89167 5558 9705e7b90d1046a33d2845fe609d3f9d ""
   "Chapters/Limitations.tex" 1796315439.50723 1427 716302b084ba6d961415d7b4e1895502 ""
   "Chapters/Results.tex" 1796315439.5074 2577 09aaf976189af2616941d1c9517c3934 ""
-  "Chapters/appendix.tex" 1796567697.67654 14253 1d63205ed5fa1e79acfe9fd56b6675d3 ""
-  "Chapters/methodology.tex" 1796572364.04067 18603 ac21a8af911e813c0cad09a1d2f98267 ""
-  "main.aux" 1796583414.15896 29629 657c9af543ecc0095c362263ce25eee9 "pdflatex"
-  "main.bbl" 1796573078.21774 466 76d65a242ec496c9b4361af646ff12cb "biber main"
-  "main.run.xml" 1796583414.16853 2493 18dd6adf559d62ac41bc607e0ad6ec06 "pdflatex"
+  "Chapters/appendix.tex" 1796920365.47484 17063 072d147bf0be10af8cdd7eb0ebbbb95b ""
+  "Chapters/methodology.tex" 1796920420.71916 32505 5c8b861ca42af44713f1e9266f08348e ""
+  "Graphics/combined_prediction_pipeline.pdf" 1796908377.89367 23790 5fb2c4fff749e17a183a13c22dcb3920 ""
+  "Graphics/historical_windows.pdf" 1796908377.894 17533 21b5f9064cb46cb325448abc17502557 ""
+  "Graphics/spend_distribution.pdf" 1796908377.89444 11194 4ff663784c2a3ea20526aab8a03b7d1b ""
+  "Graphics/temporal_assessment.pdf" 1796908377.8947 18861 eb578af4e3ea1303eb01eb8b113ab244 ""
+  "Graphics/train_test_gap.pdf" 1796922572.95232 18112 ec1245650e01f18be66ff638d1f35b66 ""
+  "main.aux" 1796923733.56814 47645 c1f0e8c0916ac4a28197cfcd0fce315a "pdflatex"
+  "main.bbl" 1796922352.9454 466 76d65a242ec496c9b4361af646ff12cb "biber main"
+  "main.run.xml" 1796923733.57866 2493 18dd6adf559d62ac41bc607e0ad6ec06 "pdflatex"
   "main.tex" 1796572959.72722 1910 031863a0ab50a04eff42f5dbe545369b ""
-  "main.toc" 1796583414.16859 5010 5d259e745bb71160854d992d8d689c1e "pdflatex"
+  "main.toc" 1796923733.57872 6749 8e9ea99bef7154d0fb1aac0625ef5cc7 "pdflatex"
   "title.tex" 1796315439.5147 910 820a63a2852a2d5972d9c1eb9ab798db ""
   (generated)
   "main.aux"
