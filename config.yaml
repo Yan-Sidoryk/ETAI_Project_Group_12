@@ -133,8 +133,9 @@ classification:
     soft_voting: { type: voting, params: { members: [random_forest, xgboost_tuned] } }
 
 regression:
-  # Overrides the shared `preprocessing` for this task only. In the preprocessing grid (random forest), one-hot beat
-  # ordinal in every fold, by 43 EUR RMSE on average; for classification all settings were within noise.
+  # Overrides the shared `preprocessing` for this task only. In the preprocessing grid, one-hot beat ordinal for all
+  # three regression models (outputs/preprocessing_regression_summary.csv); for classification all settings were
+  # within noise.
   preprocessing: { encoder: onehot }
   metrics: [rmse, mae, r2]    # measured in EUR, on customers who really returned
   # Spend range (open-ended objective): two LightGBM models with the quantile loss predict the lower and upper

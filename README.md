@@ -503,6 +503,13 @@ score to beat. The best parameters are stored in `config.yaml` as `<name>_tuned`
 `compare`, since the best of 40 trials is slightly optimistic. XGBoost improved from 0.744 to 0.752 with shallow trees
 (`max_depth` 2), and its train-validation gap fell from 0.123 to 0.018. The random forest gained nothing.
 
+The four searches behind the saved parameters are in `outputs/tuning_<task>_<model>_20261125_*.csv`, one row per
+trial; in each, the best trial is exactly the `<name>_tuned` entry in `config.yaml`. They ran before the last engineered
+features were added. Running `tune` again on the final 60 features gives a different best XGBoost trial (243 trees,
+`max_depth` 3) with F1 0.756 against 0.752 for the saved parameters: within fold noise (std 0.017) and optimistic by
+construction, as the best of 40. For LightGBM the new best trial (RMSE 1,941) is worse than the saved parameters
+(1,935). The saved parameters were therefore kept.
+
 ### What did not help
 
 - **Other model families and voting** ([notebook 04](notebooks/04_model_families.ipynb)). Soft voting only helps when

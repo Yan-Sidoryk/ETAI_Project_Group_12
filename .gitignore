@@ -17,6 +17,8 @@ outputs/*
 !outputs/comparison_*.csv
 !outputs/shap_*
 !outputs/preprocessing_*_summary.csv
+# Optuna searches behind the <name>_tuned parameters in config.yaml
+!outputs/tuning_*_20261125_*.csv
 # reports of the two saved models
 !outputs/run_20261211_194417.txt
 !outputs/run_20261211_194423.txt
