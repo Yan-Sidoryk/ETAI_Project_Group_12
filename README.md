@@ -54,7 +54,11 @@ outputs/        submissions, predictions, comparisons, run reports, SHAP results
 
 ## Setup
 
-Requires Python 3.12.
+Requires Python 3.12. On macOS, LightGBM and XGBoost also need OpenMP: run `brew install libomp` first (requires
+[Homebrew](https://brew.sh)), whichever setup you use.
+
+Tested on Windows 11 with both uv and pip, from a fresh clone. The macOS commands are the standard equivalents; the
+team had no Mac to test them on.
 
 ### With uv (recommended)
 
@@ -98,7 +102,8 @@ Optional commands used to make the modelling choices (they never touch the saved
 ```bash
 python main.py compare --task classification   # cross-validates every model in config.yaml
 python main.py compare --task regression
-python main.py experiment --task classification   # preprocessing grid, see "Configuration"
+python main.py experiment --task classification --models xgboost_tuned random_forest_tuned catboost   # preprocessing grid
+python main.py experiment --task regression --models lightgbm_tuned lightgbm_huber random_forest_tuned
 python main.py tune --task classification --model xgboost   # Optuna search; prints the params to put in config.yaml
 ```
 
@@ -467,7 +472,8 @@ and leaves fewer inputs to explain.
 ### Preprocessing
 
 The full grid of 24 combinations (scaler × numeric imputer × categorical imputer × encoder) was cross-validated for
-the three best distinct models per task, each with per-fold feature selection (`experiment --models ...`).
+the three best distinct models per task, each with per-fold feature selection (the two `experiment` commands in
+"Running the pipeline").
 
 | Classification (F1) | Current | Best | Worst | Best − current (p) |
 |---|---|---|---|---|
